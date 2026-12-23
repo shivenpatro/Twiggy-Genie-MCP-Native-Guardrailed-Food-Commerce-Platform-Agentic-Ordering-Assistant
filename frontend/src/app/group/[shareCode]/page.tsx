@@ -3,18 +3,7 @@
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
-import {
-  Flame,
-  Users,
-  Plus,
-  Trash2,
-  AlertTriangle,
-  CheckCircle2,
-  ArrowLeft,
-  Search,
-  ShieldCheck,
-  Star,
-} from "lucide-react";
+import { Plus, Trash2, ArrowLeft, Search } from "lucide-react";
 import {
   addGroupOrderItemApi,
   deleteGroupOrderItemApi,
@@ -23,6 +12,7 @@ import {
 import { getCuisineImage } from "@/lib/cuisine";
 import { ALLERGENS, DIETS, type GroupOrderData } from "@/lib/types";
 import { DietMark, SpiceMeter } from "@/components/DietMark";
+import { BrandMark } from "@/components/BrandMark";
 
 export default function GroupOrderPage() {
   const params = useParams<{ shareCode: string }>();
@@ -66,7 +56,7 @@ export default function GroupOrderPage() {
 
   const handleAdd = async (dishId: string, dishName: string) => {
     if (!participantName.trim()) {
-      setError("Please enter your name first before adding a dish.");
+      setError("Please enter your name first.");
       return;
     }
     setBusyDishId(dishId);
@@ -82,7 +72,7 @@ export default function GroupOrderPage() {
         notes,
       });
       setGroup(res.group_order);
-      setFeedback(`Added ${dishName} for ${participantName.trim()}!`);
+      setFeedback(`Added ${dishName} for ${participantName.trim()}.`);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not add dish");
     } finally {
@@ -104,90 +94,77 @@ export default function GroupOrderPage() {
   );
 
   return (
-    <div className="min-h-screen bg-[#08080A] px-4 py-8 text-zinc-100">
-      <div className="mx-auto max-w-6xl space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-[#FF5A1F] to-amber-500 brand-glow">
-              <Flame className="h-5 w-5 text-white" />
-            </div>
-            <div>
-              <h1 className="font-display text-xl font-extrabold text-white">
-                Group Order <span className="font-mono text-[#FF5A1F]">#{shareCode}</span>
-              </h1>
-              <p className="text-xs text-zinc-400">
-                Add your dishes below — host merges safe items into one checkout.
-              </p>
-            </div>
-          </div>
+    <div className="min-h-screen bg-[#F4EFE6] text-[#16211A]">
+      <header className="border-b border-[#16211A] bg-[#F4EFE6] px-4 py-4 sm:px-8">
+        <div className="mx-auto flex max-w-6xl items-center justify-between">
+          <BrandMark />
           <Link
             href="/"
-            className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.04] px-3.5 py-2 text-xs font-semibold text-zinc-200 hover:bg-white/10"
+            className="inline-flex items-center gap-1.5 font-mono text-[10.5px] uppercase tracking-[0.16em] text-[#16211A] underline underline-offset-4 hover:text-[#B8472A]"
           >
-            <ArrowLeft className="h-3.5 w-3.5" /> Back to Genie
+            <ArrowLeft className="h-3.5 w-3.5" /> Return to Dispatch
           </Link>
         </div>
+      </header>
 
-        {loading && <div className="h-44 rounded-3xl animate-shimmer" />}
+      <div className="mx-auto max-w-6xl space-y-6 px-4 py-8 sm:px-8">
+        <div className="border-b border-[#16211A] pb-4">
+          <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#B8472A]">
+            Shared Table Slip · #{shareCode}
+          </p>
+          <h1 className="mt-1 font-display text-3xl font-bold sm:text-4xl">
+            Add your picks to the <em className="italic text-[#1D4331]">group ticket.</em>
+          </h1>
+        </div>
+
+        {loading && <div className="h-44 animate-shimmer border border-[#D5CBB9]" />}
 
         {error && (
-          <div className="flex items-center gap-2 rounded-2xl border border-rose-500/40 bg-rose-500/12 px-4 py-3 text-xs text-rose-200">
-            <AlertTriangle className="h-4 w-4 shrink-0" />
+          <div className="border border-[#B8472A] bg-[#F6E7E2] px-4 py-3 font-mono text-[11px] text-[#B8472A]">
             {error}
           </div>
         )}
-
         {feedback && (
-          <div className="flex items-center gap-2 rounded-2xl border border-emerald-500/40 bg-emerald-500/12 px-4 py-3 text-xs text-emerald-200">
-            <CheckCircle2 className="h-4 w-4 shrink-0" />
+          <div className="border border-[#1D4331] bg-[#E6EEE9] px-4 py-3 font-mono text-[11px] text-[#1D4331]">
             {feedback}
           </div>
         )}
 
         {group && (
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-            <div className="space-y-5 lg:col-span-2">
-              {/* Hero Restaurant Banner */}
-              <div className="relative overflow-hidden rounded-3xl border border-white/[0.08] bg-[#101015]">
+          <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
+            <div className="space-y-6 lg:col-span-2">
+              <div className="grid grid-cols-1 overflow-hidden border border-[#16211A] bg-[#FFFDF9] sm:grid-cols-12">
                 <img
                   src={getCuisineImage(group.restaurant.cuisine)}
                   alt={group.restaurant.cuisine}
-                  className="h-40 w-full object-cover opacity-70"
+                  className="h-40 w-full object-cover sm:col-span-5 sm:h-full"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#0D0D11] via-[#0D0D11]/55 to-transparent" />
-                <div className="absolute bottom-4 left-5 right-5 flex flex-wrap items-end justify-between gap-2">
-                  <div>
-                    <h2 className="font-display text-2xl font-extrabold text-white">
-                      {group.restaurant.name}
-                    </h2>
-                    <p className="mt-0.5 flex items-center gap-2 text-xs text-zinc-300">
-                      <span>{group.restaurant.cuisine}</span> · <span>{group.restaurant.city}</span> ·
-                      <span className="inline-flex items-center gap-0.5 text-amber-300">
-                        <Star className="h-3 w-3 fill-amber-400" /> {group.restaurant.rating}
-                      </span>
-                    </p>
-                  </div>
-                  <span className="rounded-full bg-emerald-500/20 px-3 py-1 text-[10px] font-bold uppercase text-emerald-300 backdrop-blur">
+                <div className="p-5 sm:col-span-7">
+                  <span className="bg-[#1D4331] px-2 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-widest text-[#F4EFE6]">
                     {group.status}
                   </span>
+                  <h2 className="mt-2 font-display text-2xl font-bold">{group.restaurant.name}</h2>
+                  <p className="font-mono text-[10px] uppercase tracking-wider text-[#5A6258]">
+                    {group.restaurant.cuisine} · {group.restaurant.city} · {group.restaurant.rating.toFixed(1)}
+                  </p>
+                  <p className="mt-2 text-xs text-[#5A6258]">{group.restaurant.description}</p>
                 </div>
               </div>
 
-              {/* Participant Details Card */}
-              <div className="surface-card rounded-2xl p-5 space-y-4">
-                <h3 className="font-display text-sm font-bold text-white">Your Profile</h3>
+              <div className="border border-[#D5CBB9] bg-[#FFFDF9] p-5 space-y-4">
+                <h3 className="font-display text-lg font-bold">Your Details</h3>
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <input
                     value={participantName}
                     onChange={(e) => setParticipantName(e.target.value)}
                     placeholder="Your name (e.g., Priya)"
-                    className="rounded-xl border border-white/10 bg-[#08080A] px-3 py-2 text-sm text-white focus:border-[#FF5A1F] focus:outline-none"
+                    className="border border-[#D5CBB9] bg-[#FAF7F2] px-3 py-2 text-sm focus:border-[#16211A] focus:outline-none"
                   />
                   <input
                     value={notes}
                     onChange={(e) => setNotes(e.target.value)}
-                    placeholder="Optional note (e.g., extra spicy)"
-                    className="rounded-xl border border-white/10 bg-[#08080A] px-3 py-2 text-sm text-white focus:border-[#FF5A1F] focus:outline-none"
+                    placeholder="Kitchen note (optional)"
+                    className="border border-[#D5CBB9] bg-[#FAF7F2] px-3 py-2 text-sm focus:border-[#16211A] focus:outline-none"
                   />
                 </div>
                 <div className="flex flex-wrap gap-2">
@@ -196,10 +173,10 @@ export default function GroupOrderPage() {
                       type="button"
                       key={d.value}
                       onClick={() => setDiet(d.value)}
-                      className={`rounded-xl border px-3 py-1 text-xs font-bold transition ${
+                      className={`border px-3 py-1 font-mono text-[10px] font-semibold uppercase tracking-wider ${
                         diet === d.value
-                          ? "border-emerald-500/70 bg-emerald-500/20 text-emerald-200"
-                          : "border-white/10 bg-white/[0.03] text-zinc-400"
+                          ? "border-[#16211A] bg-[#1D4331] text-[#F4EFE6]"
+                          : "border-[#D5CBB9] bg-[#FAF7F2] text-[#5A6258]"
                       }`}
                     >
                       {d.label}
@@ -212,59 +189,52 @@ export default function GroupOrderPage() {
                       type="button"
                       key={a.key}
                       onClick={() => toggleAlg(a.key)}
-                      className={`rounded-full border px-2.5 py-0.5 text-[11px] transition ${
+                      className={`border px-2.5 py-0.5 font-mono text-[9.5px] uppercase tracking-wider ${
                         allergens.includes(a.key)
-                          ? "border-rose-500/60 bg-rose-500/20 text-rose-200"
-                          : "border-white/10 bg-white/[0.03] text-zinc-400"
+                          ? "border-[#B8472A] bg-[#B8472A] text-[#FFFDF9]"
+                          : "border-[#D5CBB9] bg-[#FAF7F2] text-[#5A6258]"
                       }`}
                     >
-                      {allergens.includes(a.key) ? `No ${a.label}` : a.label}
+                      {allergens.includes(a.key) ? `NO ${a.label}` : a.label}
                     </button>
                   ))}
                 </div>
               </div>
 
-              {/* Search Menu */}
               <div className="relative">
-                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#5A6258]" />
                 <input
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Filter menu dishes..."
-                  className="w-full rounded-xl border border-white/[0.08] bg-[#121218] py-2.5 pl-9 pr-3 text-sm text-white placeholder-zinc-500 focus:border-[#FF5A1F] focus:outline-none"
+                  placeholder="Filter menu..."
+                  className="w-full border border-[#D5CBB9] bg-[#FFFDF9] py-2.5 pl-9 pr-3 text-sm focus:border-[#16211A] focus:outline-none"
                 />
               </div>
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 {filteredMenu.map((dish) => {
-                  const algConflict = dish.allergens.some((a) => allergens.includes(a));
+                  const conflict = dish.allergens.some((a) => allergens.includes(a));
                   return (
                     <div
                       key={dish.id}
-                      className={`flex flex-col justify-between rounded-2xl border p-4 transition ${
-                        algConflict
-                          ? "border-rose-500/25 bg-[#160F12]"
-                          : "surface-card hover:border-[#FF5A1F]/40"
+                      className={`flex flex-col justify-between border p-4 ${
+                        conflict ? "border-[#B8472A]/45 bg-[#F6E7E2]/60" : "print-card"
                       }`}
                     >
                       <div>
-                        <div className="flex items-start justify-between gap-2">
+                        <div className="flex items-baseline justify-between gap-2">
                           <div className="flex items-center gap-2">
                             <DietMark vegType={dish.veg_type} jainFriendly={dish.jain_friendly} />
-                            <h4 className="font-display text-sm font-bold text-white">
-                              {dish.name}
-                            </h4>
+                            <h4 className="font-display text-base font-bold">{dish.name}</h4>
                           </div>
-                          <span className="font-mono text-sm font-bold text-orange-300">
-                            ₹{dish.price}
-                          </span>
+                          <span className="font-mono text-sm font-semibold">₹{dish.price}</span>
                         </div>
-                        <div className="mt-2 flex items-center gap-2 text-[10.5px] text-zinc-400">
+                        <div className="mt-1.5 flex items-center gap-3 font-mono text-[9.5px] text-[#5A6258]">
                           <SpiceMeter level={dish.spice_level} />
-                          <span>⭐ {dish.rating}</span>
+                          <span>{dish.rating.toFixed(1)}</span>
                         </div>
                         {dish.allergens.length > 0 && (
-                          <p className="mt-1.5 text-[10px] text-rose-300">
+                          <p className="mt-1.5 font-mono text-[9.5px] uppercase text-[#8A8374]">
                             Contains: {dish.allergens.join(", ")}
                           </p>
                         )}
@@ -272,10 +242,9 @@ export default function GroupOrderPage() {
                       <button
                         onClick={() => handleAdd(dish.id, dish.name)}
                         disabled={busyDishId === dish.id || group.status !== "OPEN"}
-                        className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#FF5A1F]/20 py-2 text-xs font-bold text-orange-200 transition hover:bg-[#FF5A1F] hover:text-white disabled:opacity-40"
+                        className="mt-3 inline-flex w-full items-center justify-center gap-1.5 border border-[#16211A] bg-[#1D4331] py-2 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[#F4EFE6] disabled:opacity-40"
                       >
-                        <Plus className="h-3.5 w-3.5" />
-                        {busyDishId === dish.id ? "Adding…" : "Add to Group"}
+                        <Plus className="h-3 w-3" /> {busyDishId === dish.id ? "Adding..." : "Add Pick"}
                       </button>
                     </div>
                   );
@@ -283,55 +252,49 @@ export default function GroupOrderPage() {
               </div>
             </div>
 
-            {/* Live Group Basket */}
-            <div className="surface-card h-fit rounded-2xl p-5 lg:sticky lg:top-6">
-              <div className="mb-3 flex items-center justify-between">
-                <h3 className="flex items-center gap-2 font-display text-sm font-bold text-white">
-                  <Users className="h-4 w-4 text-[#FF5A1F]" />
-                  Shared Basket ({group.item_count})
-                </h3>
-                <span className="font-mono text-sm font-bold text-orange-300">
-                  ₹{group.subtotal_inr}
-                </span>
-              </div>
-
-              {group.items.length === 0 ? (
-                <p className="rounded-xl border border-dashed border-white/10 p-6 text-center text-xs text-zinc-500">
-                  No picks yet — be the first to add a dish!
-                </p>
-              ) : (
-                <div className="space-y-2">
-                  {group.items.map((it) => (
-                    <div
-                      key={it.id}
-                      className="flex items-center justify-between rounded-xl border border-white/[0.06] bg-[#0B0B0F] px-3 py-2.5 text-xs"
-                    >
-                      <div>
-                        <p className="font-semibold text-white">
-                          {it.quantity}× {it.dish_name}
-                        </p>
-                        <p className="text-[10px] text-zinc-400">
-                          {it.participant_name} · ₹{it.line_total_inr}
-                        </p>
-                      </div>
-                      <button
-                        onClick={() => handleRemove(it.id)}
-                        className="rounded-lg p-1 text-zinc-500 hover:bg-rose-500/15 hover:text-rose-300"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
-                  ))}
+            {/* Perforated Basket Summary */}
+            <div className="h-fit lg:sticky lg:top-6">
+              <div className="border border-b-0 border-[#16211A] bg-[#FFFDF9] p-5">
+                <div className="flex items-baseline justify-between border-b border-dashed border-[#16211A]/30 pb-3">
+                  <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.2em] text-[#5A6258]">
+                    Group Ticket ({group.item_count})
+                  </span>
+                  <span className="font-mono text-base font-bold">₹{group.subtotal_inr}</span>
                 </div>
-              )}
 
-              <div className="mt-4 flex items-start gap-2 rounded-xl border border-emerald-500/20 bg-emerald-500/10 p-3 text-[11px] text-emerald-200/90">
-                <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
-                <span>
-                  <strong>Strict Block on Merge:</strong> When the host merges, any item
-                  conflicting with the host&apos;s allergens or diet is blocked automatically.
-                </span>
+                {group.items.length === 0 ? (
+                  <p className="py-8 text-center font-display text-sm italic text-[#5A6258]">
+                    No picks yet.
+                  </p>
+                ) : (
+                  <div className="mt-3 space-y-2.5">
+                    {group.items.map((it) => (
+                      <div key={it.id} className="flex items-center justify-between text-xs">
+                        <div>
+                          <p className="font-semibold">
+                            {it.quantity}× {it.dish_name}
+                          </p>
+                          <p className="font-mono text-[10px] text-[#5A6258]">
+                            {it.participant_name} · ₹{it.line_total_inr}
+                          </p>
+                        </div>
+                        <button
+                          onClick={() => handleRemove(it.id)}
+                          className="p-1 text-[#5A6258] hover:text-[#B8472A]"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                <p className="mt-4 border-t border-dashed border-[#16211A]/25 pt-3 font-mono text-[9.5px] leading-relaxed text-[#5A6258]">
+                  STRICT BLOCK ON MERGE: items conflicting with the host&apos;s allergens or diet
+                  will be excluded automatically.
+                </p>
               </div>
+              <div className="ticket-edge -mt-px" aria-hidden="true" />
             </div>
           </div>
         )}

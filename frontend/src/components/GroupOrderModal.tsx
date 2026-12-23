@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { X, Users, Copy, Check, ShieldAlert, ArrowDownToLine, ExternalLink } from "lucide-react";
+import { X, Copy, Check, ExternalLink } from "lucide-react";
 import { createGroupOrderApi, getGroupOrderPublicApi, mergeGroupOrderApi } from "@/lib/api";
 import type { CartState, GroupOrderData } from "@/lib/types";
 
@@ -81,123 +81,112 @@ export function GroupOrderModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-md">
-      <div className="relative w-full max-w-lg rounded-3xl border border-white/10 bg-[#101015] p-6 shadow-2xl animate-fade-up">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#16211A]/65 p-4 backdrop-blur-[2px]">
+      <div className="relative w-full max-w-lg border border-[#16211A] bg-[#FFFDF9] p-6 shadow-[8px_8px_0px_#16211A] animate-ticket-slide">
         <button
           onClick={onClose}
-          className="absolute right-4 top-4 rounded-lg p-1.5 text-zinc-400 hover:bg-white/10 hover:text-white"
+          className="absolute right-4 top-4 p-1.5 text-[#5A6258] hover:text-[#16211A]"
         >
           <X className="h-4 w-4" />
         </button>
 
-        <div className="mb-4 flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#FF5A1F]/20 text-orange-300">
-            <Users className="h-5 w-5" />
-          </div>
-          <div>
-            <h2 className="font-display text-base font-bold text-white">Shared Group Order</h2>
-            <p className="text-xs text-zinc-400">
-              Strict Block on Merge enforces your diet &amp; allergen guardrails.
-            </p>
-          </div>
-        </div>
+        <p className="font-mono text-[9.5px] uppercase tracking-[0.2em] text-[#B8472A]">
+          Shared Table Slip
+        </p>
+        <h2 className="mt-1 font-display text-2xl font-bold text-[#16211A]">
+          Group Order Link
+        </h2>
+        <p className="mt-1 text-xs text-[#5A6258]">
+          Strict Block on Merge keeps any host-unsafe dish out of your final ticket.
+        </p>
 
         {error && (
-          <div className="mb-3 rounded-xl border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-200">
+          <p className="mt-3 border border-[#B8472A] bg-[#F6E7E2] px-3 py-2 font-mono text-[10.5px] text-[#B8472A]">
             {error}
-          </div>
+          </p>
         )}
 
-        {loading && !group && <p className="text-xs text-zinc-400">Creating share link…</p>}
+        {loading && !group && (
+          <p className="mt-4 font-mono text-xs text-[#5A6258]">Issuing share code...</p>
+        )}
 
         {group && (
-          <div className="space-y-4">
-            <div className="rounded-2xl border border-white/[0.08] bg-[#08080A] p-3.5">
-              <p className="text-[11px] text-zinc-400">
-                Restaurant: <strong className="text-white">{group.restaurant.name}</strong>
+          <div className="mt-5 space-y-4">
+            <div className="border border-[#D5CBB9] bg-[#FAF7F2] p-3">
+              <p className="font-mono text-[9.5px] uppercase tracking-wider text-[#5A6258]">
+                {group.restaurant.name} · #{group.share_code}
               </p>
               <div className="mt-2 flex items-center gap-2">
                 <input
                   readOnly
                   value={shareUrl}
-                  className="flex-1 rounded-lg border border-white/10 bg-[#14141A] px-2.5 py-1.5 font-mono text-xs text-orange-200"
+                  className="flex-1 border border-[#D5CBB9] bg-[#FFFDF9] px-2.5 py-1.5 font-mono text-[11px] text-[#16211A]"
                 />
                 <button
                   onClick={copyLink}
-                  className="inline-flex items-center gap-1 rounded-lg bg-[#FF5A1F] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#FF7038]"
+                  className="inline-flex items-center gap-1 border border-[#16211A] bg-[#1D4331] px-3 py-1.5 font-mono text-[10px] font-semibold uppercase text-[#F4EFE6]"
                 >
-                  {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+                  {copied ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
                   {copied ? "Copied" : "Copy"}
                 </button>
                 <a
                   href={`/group/${group.share_code}`}
                   target="_blank"
                   rel="noreferrer"
-                  className="rounded-lg border border-white/10 bg-white/5 p-1.5 text-zinc-300 hover:text-white"
-                  title="Open shared link"
+                  className="border border-[#D5CBB9] bg-[#FFFDF9] p-1.5 text-[#16211A] hover:border-[#16211A]"
                 >
-                  <ExternalLink className="h-4 w-4" />
+                  <ExternalLink className="h-3.5 w-3.5" />
                 </a>
               </div>
             </div>
 
-            <div className="max-h-56 space-y-2 overflow-y-auto">
-              <p className="text-[10.5px] font-semibold uppercase tracking-widest text-zinc-500">
-                Participant Picks ({group.item_count} item{group.item_count === 1 ? "" : "s"})
+            <div className="max-h-52 space-y-2 overflow-y-auto">
+              <p className="font-mono text-[9.5px] uppercase tracking-widest text-[#5A6258]">
+                Guest Picks ({group.item_count})
               </p>
               {group.items.length === 0 ? (
-                <p className="rounded-2xl border border-dashed border-white/10 p-5 text-center text-xs text-zinc-500">
-                  Waiting for friends to add dishes from the link…
+                <p className="border border-dashed border-[#C8BEAC] p-5 text-center font-display text-sm italic text-[#5A6258]">
+                  Waiting for friends to punch in items...
                 </p>
               ) : (
                 group.items.map((it) => (
                   <div
                     key={it.id}
-                    className="flex items-center justify-between rounded-xl border border-white/[0.08] bg-[#14141A] px-3 py-2.5 text-xs"
+                    className="flex items-baseline justify-between border-b border-dashed border-[#D5CBB9] pb-2 text-xs"
                   >
                     <div>
-                      <p className="font-semibold text-white">
+                      <span className="font-semibold text-[#16211A]">
                         {it.quantity}× {it.dish_name}
-                      </p>
-                      <p className="text-[10px] text-zinc-400">
-                        Added by <strong className="text-orange-300">{it.participant_name}</strong>{" "}
-                        ({it.participant_diet})
-                      </p>
+                      </span>
+                      <span className="ml-2 font-mono text-[10px] text-[#5A6258]">
+                        {it.participant_name} ({it.participant_diet})
+                      </span>
                     </div>
-                    <span className="font-mono text-zinc-200">₹{it.line_total_inr}</span>
+                    <span className="font-mono font-semibold text-[#16211A]">₹{it.line_total_inr}</span>
                   </div>
                 ))
               )}
             </div>
 
             {mergeReport && (
-              <div className="space-y-2 rounded-xl border border-white/10 bg-black/40 p-3 text-xs">
-                <p className="font-semibold text-emerald-300">
-                  Merged {mergeReport.merged_count} safe item(s) into your cart.
+              <div className="space-y-1.5 border border-[#16211A] bg-[#FAF7F2] p-3 font-mono text-[10.5px]">
+                <p className="font-semibold text-[#1D4331]">
+                  MERGED {mergeReport.merged_count} SAFE ITEM(S)
                 </p>
-                {mergeReport.rejected.length > 0 && (
-                  <div className="space-y-1 text-rose-300">
-                    <p className="flex items-center gap-1 font-semibold">
-                      <ShieldAlert className="h-3.5 w-3.5" />
-                      Strictly blocked {mergeReport.rejected.length} unsafe item(s):
-                    </p>
-                    {mergeReport.rejected.map((r, i) => (
-                      <p key={i} className="text-[11px] text-rose-200/90">
-                        • {r.message}
-                      </p>
-                    ))}
-                  </div>
-                )}
+                {mergeReport.rejected.map((r, i) => (
+                  <p key={i} className="text-[#B8472A]">
+                    BLOCKED: {r.message}
+                  </p>
+                ))}
               </div>
             )}
 
             <button
               onClick={handleMerge}
               disabled={loading || group.items.length === 0}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-500 py-2.5 text-sm font-bold text-white transition hover:bg-emerald-400 disabled:opacity-40"
+              className="w-full border border-[#16211A] bg-[#1D4331] py-2.5 font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-[#F4EFE6] shadow-[3px_3px_0px_#16211A] disabled:opacity-40"
             >
-              <ArrowDownToLine className="h-4 w-4" />
-              Merge Safe Items into My Cart
+              Merge Safe Items Into Ticket
             </button>
           </div>
         )}

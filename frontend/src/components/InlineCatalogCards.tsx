@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Star, Clock, ShieldCheck, Plus, ArrowUpRight } from "lucide-react";
+import { Plus, ArrowUpRight } from "lucide-react";
 import { getCuisineImage } from "@/lib/cuisine";
 import type { ToolTrace } from "@/lib/types";
 import { DietMark, SpiceMeter } from "./DietMark";
@@ -63,60 +63,57 @@ export function InlineCatalogCards({
   };
 
   return (
-    <div className="mt-3 flex gap-2.5 overflow-x-auto pb-1 no-scrollbar">
+    <div className="mt-3.5 flex gap-3 overflow-x-auto pb-1 no-scrollbar">
       {cards.map((r) => {
         const topDish = r.top_safe_dishes?.[0];
         return (
           <div
             key={r.id}
-            className="w-60 shrink-0 overflow-hidden rounded-2xl border border-white/[0.08] bg-[#14141A] transition hover:border-[#FF5A1F]/40"
+            className="print-card print-card-interactive w-60 shrink-0 overflow-hidden"
           >
-            <div className="relative h-24 w-full overflow-hidden">
+            <div className="relative h-24 w-full overflow-hidden border-b border-[#D5CBB9]">
               <img
                 src={getCuisineImage(r.cuisine)}
                 alt={r.cuisine}
-                className="h-full w-full object-cover opacity-90"
+                className="h-full w-full object-cover transition duration-500 hover:scale-105"
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#14141A] via-[#14141A]/35 to-transparent" />
-              <div className="absolute left-2 top-2 flex items-center gap-1">
-                <span className="inline-flex items-center gap-0.5 rounded-full bg-black/70 px-1.5 py-0.5 text-[10px] font-bold text-amber-300 backdrop-blur">
-                  <Star className="h-2.5 w-2.5 fill-amber-400 text-amber-400" /> {r.rating}
-                </span>
-                <span className="inline-flex items-center gap-0.5 rounded-full bg-black/70 px-1.5 py-0.5 text-[10px] font-medium text-zinc-100 backdrop-blur">
-                  <Clock className="h-2.5 w-2.5 text-[#FF5A1F]" /> {r.eta_minutes}m
-                </span>
-              </div>
               {r.injection_sanitized && (
-                <span
-                  title="Prompt injection stripped by Twiggy Guardrail Engine"
-                  className="absolute right-2 top-2 inline-flex items-center gap-0.5 rounded-full border border-emerald-400/40 bg-emerald-950/90 px-1.5 py-0.5 text-[9px] font-semibold text-emerald-300"
-                >
-                  <ShieldCheck className="h-2.5 w-2.5" /> Shielded
+                <span className="absolute left-2 top-2 bg-[#1D4331] px-1.5 py-0.5 font-mono text-[8.5px] font-semibold uppercase tracking-widest text-[#F4EFE6]">
+                  Sanitized
                 </span>
               )}
               <button
                 onClick={() => onInspectRestaurant(r.id)}
-                className="absolute bottom-1.5 right-2 inline-flex items-center gap-0.5 rounded-md bg-white/10 px-1.5 py-0.5 text-[9.5px] font-medium text-white backdrop-blur hover:bg-[#FF5A1F]"
+                className="absolute bottom-2 right-2 inline-flex items-center gap-0.5 bg-[#FFFDF9] px-1.5 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-wider text-[#16211A] hover:bg-[#1D4331] hover:text-[#F4EFE6]"
               >
                 Menu <ArrowUpRight className="h-2.5 w-2.5" />
               </button>
             </div>
 
-            <div className="p-2.5">
-              <p className="truncate font-display text-xs font-bold text-white">{r.name}</p>
-              <p className="text-[10px] text-zinc-400">{r.cuisine}</p>
+            <div className="p-3">
+              <div className="flex items-baseline justify-between gap-2">
+                <p className="truncate font-display text-[14px] font-bold text-[#16211A]">
+                  {r.name}
+                </p>
+                <span className="shrink-0 font-mono text-[10px] text-[#9F7014]">
+                  {r.rating.toFixed(1)}
+                </span>
+              </div>
+              <p className="font-mono text-[9.5px] uppercase tracking-wider text-[#5A6258]">
+                {r.cuisine} · {r.eta_minutes}m
+              </p>
 
               {topDish && (
-                <div className="mt-2 flex items-center justify-between gap-2 rounded-xl border border-white/[0.06] bg-white/[0.03] px-2 py-1.5">
+                <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-dashed border-[#D5CBB9] pt-2">
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5">
                       <DietMark vegType={topDish.veg_type} jainFriendly={topDish.jain_friendly} />
-                      <span className="truncate text-[10.5px] font-medium text-zinc-100">
+                      <span className="truncate text-[11px] font-medium text-[#16211A]">
                         {topDish.name}
                       </span>
                     </div>
-                    <div className="mt-0.5 flex items-center gap-1.5">
-                      <span className="font-mono text-[10.5px] font-bold text-orange-300">
+                    <div className="mt-0.5 flex items-center gap-2">
+                      <span className="font-mono text-[11px] font-semibold text-[#B8472A]">
                         ₹{topDish.price}
                       </span>
                       <SpiceMeter level={topDish.spice_level} />
@@ -125,8 +122,8 @@ export function InlineCatalogCards({
                   <button
                     disabled={addingId === topDish.id}
                     onClick={() => handleAdd(topDish.id, topDish.name)}
-                    className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#FF5A1F] text-white shadow transition hover:bg-[#FF7038] disabled:opacity-50"
-                    title={`Add ${topDish.name} to cart`}
+                    aria-label={`Add ${topDish.name}`}
+                    className="flex h-7 w-7 shrink-0 items-center justify-center border border-[#16211A] bg-[#1D4331] text-[#F4EFE6] transition hover:bg-[#16211A] disabled:opacity-40"
                   >
                     <Plus className="h-3.5 w-3.5" />
                   </button>

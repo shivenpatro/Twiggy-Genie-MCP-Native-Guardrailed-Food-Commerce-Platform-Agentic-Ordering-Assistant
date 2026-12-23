@@ -1,15 +1,9 @@
 "use client";
 
-import {
-  Menu,
-  ShoppingBag,
-  ShieldAlert,
-  MapPin,
-  Wallet,
-  Cpu,
-  Flame,
-} from "lucide-react";
+import { useState } from "react";
+import { Menu, X, LogOut } from "lucide-react";
 import type { AppView, HealthInfo, UserProfile } from "@/lib/types";
+import { BrandMark } from "./BrandMark";
 
 interface HeaderBarProps {
   activeView: AppView;
@@ -17,113 +11,160 @@ interface HeaderBarProps {
   health: HealthInfo | null;
   cartCount: number;
   cartTotal: number;
-  onOpenMobileNav: () => void;
+  onSelectView: (view: AppView) => void;
   onOpenProfile: () => void;
   onToggleCart: () => void;
+  onLogout: () => void;
 }
 
-const VIEW_TITLES: Record<AppView, { title: string; subtitle: string }> = {
-  chat: {
-    title: "Genie AI Concierge",
-    subtitle: "Natural language · Hinglish · Voice · Zero-trust /mcp",
-  },
-  explore: {
-    title: "Explore Restaurants",
-    subtitle: "Live safety-tagged catalogue across 120 restaurants & 3,000 dishes",
-  },
-  orders: {
-    title: "Orders & Preference Memory",
-    subtitle: "Real-time SSE lifecycle tracker & learned taste profile",
-  },
-  mcp: {
-    title: "MCP Connect & Guardrail Lab",
-    subtitle: "Remote Streamable HTTP /mcp client configs & safety audit",
-  },
-};
+const TABS: { id: AppView; label: string; index: string }[] = [
+  { id: "chat", label: "Dispatch", index: "01" },
+  { id: "explore", label: "Index", index: "02" },
+  { id: "orders", label: "Ledger", index: "03" },
+  { id: "mcp", label: "Protocol", index: "04" },
+];
 
 export function HeaderBar({
   activeView,
   user,
   health,
   cartCount,
-  cartTotal,
-  onOpenMobileNav,
+  onSelectView,
   onOpenProfile,
   onToggleCart,
+  onLogout,
 }: HeaderBarProps) {
-  const meta = VIEW_TITLES[activeView];
+  const [mobileMenu, setMobileMenu] = useState(false);
 
   return (
-    <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-white/[0.07] surface-glass px-4 py-3">
-      <div className="flex min-w-0 items-center gap-3">
+    <header className="sticky top-0 z-40 border-b border-[#16211A] bg-[#F4EFE6]/95 backdrop-blur-sm">
+      <div className="flex h-16 items-center justify-between gap-4 px-4 sm:px-6">
+        {/* Left: Bespoke Monogram Masthead */}
         <button
-          onClick={onOpenMobileNav}
-          aria-label="Open menu"
-          className="rounded-xl border border-white/10 bg-white/[0.04] p-2 text-zinc-300 hover:bg-white/10 lg:hidden"
+          onClick={() => onSelectView("chat")}
+          className="text-left transition-opacity hover:opacity-80"
         >
-          <Menu className="h-4 w-4" />
+          <BrandMark />
         </button>
-        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-[#FF5A1F] to-amber-500 lg:hidden">
-          <Flame className="h-4 w-4 text-white" />
-        </div>
-        <div className="min-w-0">
-          <h1 className="truncate font-display text-sm font-bold tracking-tight text-white sm:text-base">
-            {meta.title}
-          </h1>
-          <p className="hidden truncate text-[11px] text-zinc-500 sm:block">{meta.subtitle}</p>
-        </div>
-      </div>
 
-      <div className="flex items-center gap-2">
-        {user && (
-          <div className="hidden items-center gap-1.5 xl:flex">
-            <button
-              onClick={onOpenProfile}
-              className="inline-flex items-center gap-1 rounded-full border border-white/[0.08] bg-white/[0.04] px-2.5 py-1 text-[11px] font-medium text-zinc-200 transition hover:border-white/20"
-            >
-              <MapPin className="h-3 w-3 text-[#FF5A1F]" />
-              {user.city}
-            </button>
-            {user.allergens.length > 0 && (
+        {/* Center: Clean Editorial Underlined Tabs */}
+        <nav className="hidden h-full items-center gap-7 md:flex">
+          {TABS.map((tab) => {
+            const active = activeView === tab.id;
+            return (
               <button
-                onClick={onOpenProfile}
-                className="inline-flex items-center gap-1 rounded-full border border-rose-500/30 bg-rose-500/10 px-2.5 py-1 text-[11px] font-medium text-rose-200 transition hover:bg-rose-500/20"
+                key={tab.id}
+                onClick={() => onSelectView(tab.id)}
+                className={`relative flex h-full items-center gap-1.5 text-[13px] font-medium tracking-wide transition-colors ${
+                  active ? "text-[#16211A] font-semibold" : "text-[#5A6258] hover:text-[#16211A]"
+                }`}
               >
-                <ShieldAlert className="h-3 w-3" />
-                No {user.allergens.slice(0, 2).join(", ")}
-                {user.allergens.length > 2 ? ` +${user.allergens.length - 2}` : ""}
+                <span className="font-mono text-[10px] text-[#B8472A]">{tab.index}</span>
+                {tab.label}
+                <span
+                  className={`absolute bottom-0 left-0 right-0 h-[2.5px] bg-[#1D4331] transition-transform duration-300 ease-out origin-left ${
+                    active ? "scale-x-100" : "scale-x-0"
+                  }`}
+                />
               </button>
-            )}
+            );
+          })}
+        </nav>
+
+        {/* Right: Single-line typographic profile spec (NO rainbow pills) */}
+        <div className="flex items-center gap-3">
+          {user && (
             <button
               onClick={onOpenProfile}
-              className="inline-flex items-center gap-1 rounded-full border border-amber-500/25 bg-amber-500/10 px-2.5 py-1 font-mono text-[11px] text-amber-200 transition hover:bg-amber-500/20"
+              className="hidden items-center gap-2 border border-[#D5CBB9] bg-[#FFFDF9] px-3 py-1.5 font-mono text-[10px] uppercase tracking-wider text-[#16211A] transition hover:border-[#16211A] xl:flex"
+              title="Edit diet, allergen & budget guardrails"
             >
-              <Wallet className="h-3 w-3" /> ₹{user.default_budget}
+              <span>{user.city}</span>
+              <span className="text-[#D5CBB9]">/</span>
+              <span className={user.diet === "veg" || user.diet === "jain" ? "text-[#1D4331] font-semibold" : "text-[#B8472A] font-semibold"}>
+                {user.diet}
+              </span>
+              {user.allergens.length > 0 && (
+                <>
+                  <span className="text-[#D5CBB9]">/</span>
+                  <span className="text-[#B8472A]">NO {user.allergens[0]}{user.allergens.length > 1 ? `+${user.allergens.length - 1}` : ""}</span>
+                </>
+              )}
+              <span className="text-[#D5CBB9]">/</span>
+              <span>₹{user.default_budget}</span>
             </button>
-          </div>
-        )}
+          )}
 
-        {health && (
-          <span
-            title={`Active providers: ${health.configured_providers.join(", ") || "deterministic"}`}
-            className="hidden items-center gap-1.5 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2.5 py-1 font-mono text-[10px] font-medium text-emerald-300 md:inline-flex"
-          >
-            <Cpu className="h-3 w-3" />
-            {health.agent_mode}
-          </span>
-        )}
+          {health && (
+            <span className="hidden font-mono text-[9.5px] uppercase tracking-[0.16em] text-[#5A6258] lg:inline">
+              {health.agent_mode.replace("llm:", "")}
+            </span>
+          )}
 
-        {user && (
+          {user && (
+            <button
+              onClick={onLogout}
+              title="Sign out"
+              aria-label="Sign out"
+              className="hidden p-1.5 text-[#5A6258] transition hover:text-[#B8472A] md:inline-flex"
+            >
+              <LogOut className="h-4 w-4 stroke-[1.5]" />
+            </button>
+          )}
+
+          {user && (
+            <button
+              onClick={onToggleCart}
+              className="inline-flex items-center gap-1.5 border border-[#16211A] bg-[#1D4331] px-3 py-1.5 font-mono text-[10.5px] font-medium uppercase tracking-wider text-[#F4EFE6] transition hover:bg-[#16211A] lg:hidden"
+            >
+              Ticket ({cartCount})
+            </button>
+          )}
+
           <button
-            onClick={onToggleCart}
-            className="inline-flex items-center gap-2 rounded-xl border border-[#FF5A1F]/40 bg-[#FF5A1F]/15 px-3 py-1.5 text-xs font-semibold text-orange-100 transition hover:bg-[#FF5A1F]/25 lg:hidden"
+            onClick={() => setMobileMenu((v) => !v)}
+            aria-label="Toggle navigation"
+            className="border border-[#16211A] p-1.5 text-[#16211A] md:hidden"
           >
-            <ShoppingBag className="h-3.5 w-3.5 text-[#FF5A1F]" />
-            <span>{cartCount}</span>
-            {cartTotal > 0 && <span className="font-mono text-[11px]">· ₹{cartTotal}</span>}
+            {mobileMenu ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
           </button>
-        )}
+        </div>
       </div>
+
+      {/* Mobile Nav Sheet */}
+      {mobileMenu && (
+        <div className="border-t border-[#D5CBB9] bg-[#FAF7F2] px-4 py-3 md:hidden animate-ticket-slide">
+          <div className="grid grid-cols-2 gap-2">
+            {TABS.map((tab) => (
+              <button
+                key={tab.id}
+                onClick={() => {
+                  onSelectView(tab.id);
+                  setMobileMenu(false);
+                }}
+                className={`border px-3 py-2 text-left text-xs font-medium ${
+                  activeView === tab.id
+                    ? "border-[#16211A] bg-[#1D4331] text-[#F4EFE6]"
+                    : "border-[#D5CBB9] bg-[#FFFDF9] text-[#16211A]"
+                }`}
+              >
+                <span className="mr-1.5 font-mono text-[10px] opacity-70">{tab.index}</span>
+                {tab.label}
+              </button>
+            ))}
+          </div>
+          {user && (
+            <div className="mt-3 flex items-center justify-between border-t border-[#D5CBB9] pt-2.5 text-xs">
+              <button onClick={() => { onOpenProfile(); setMobileMenu(false); }} className="font-mono uppercase tracking-wider text-[#16211A] underline underline-offset-4">
+                {user.city} · {user.diet} · ₹{user.default_budget}
+              </button>
+              <button onClick={onLogout} className="font-mono text-[10px] uppercase text-[#B8472A]">
+                Sign out
+              </button>
+            </div>
+          )}
+        </div>
+      )}
     </header>
   );
 }

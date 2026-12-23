@@ -27,7 +27,6 @@ import type {
   UserProfile,
 } from "@/lib/types";
 import { speakText, stopSpeaking, type VoiceLang } from "@/lib/voice";
-import { SidebarNav } from "@/components/SidebarNav";
 import { HeaderBar } from "@/components/HeaderBar";
 import { SuggestionChips } from "@/components/SuggestionChips";
 import { ChatPanel } from "@/components/ChatPanel";
@@ -58,7 +57,6 @@ export default function HomePage() {
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [authModalMode, setAuthModalMode] = useState<"auth" | "profile">("auth");
   const [groupOpen, setGroupOpen] = useState(false);
-  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [mobileCartOpen, setMobileCartOpen] = useState(false);
   const [toast, setToast] = useState<ToastNotice | null>(null);
 
@@ -121,7 +119,11 @@ export default function HomePage() {
   const handleProfileUpdated = (profile: UserProfile) => {
     setUser(profile);
     hydrateUserData();
-    pushToast({ kind: "success", title: "Safety profile updated", message: `${profile.city} · ${profile.diet}` });
+    pushToast({
+      kind: "success",
+      title: "Profile saved",
+      message: `${profile.city} · ${profile.diet} · ₹${profile.default_budget}`,
+    });
   };
 
   const handleLogout = () => {
@@ -284,13 +286,13 @@ export default function HomePage() {
       pushToast({
         kind: "success",
         title: `Added ${dishName}`,
-        message: `Cart total ₹${res.cart.total_inr} · ETA ~${res.cart.eta_minutes}m`,
+        message: `Ticket total ₹${res.cart.total_inr} · ETA ${res.cart.eta_minutes}m`,
       });
     } catch (err) {
       const e = err as Error & { code?: string };
       pushToast({
         kind: e.code === "DIFFERENT_RESTAURANT_CONFLICT" ? "warning" : "blocked",
-        title: e.code || "Guardrail Blocked",
+        title: e.code || "GUARDRAIL_VIOLATION",
         message: e.message,
       });
     }
@@ -317,7 +319,7 @@ export default function HomePage() {
       {
         id: `ord_${Date.now()}`,
         role: "assistant",
-        content: `Order **${order.order_id}** confirmed from **${order.restaurant_name}** for **₹${order.total_inr}** (ETA ~${order.eta_minutes} min). Tracking live below!`,
+        content: `Dispatched **${order.order_id}** from **${order.restaurant_name}** — total **₹${order.total_inr}** (ETA ~${order.eta_minutes} min). Live timetable below.`,
         tool_traces: [],
         order_id: order.order_id,
         order_snapshot: order,
@@ -325,138 +327,123 @@ export default function HomePage() {
     ]);
     hydrateUserData();
     setMobileCartOpen(false);
-    pushToast({ kind: "success", title: `Order ${order.order_id} Placed!` });
+    pushToast({ kind: "success", title: `Dispatched ${order.order_id}` });
   };
 
   return (
-    <div className="flex h-screen overflow-hidden bg-[#08080A]">
-      <SidebarNav
+    <div className="flex h-screen flex-col overflow-hidden bg-[#F4EFE6]">
+      <HeaderBar
         activeView={activeView}
         user={user}
         health={health}
-        threads={threads}
-        activeThreadId={threadId}
-        mobileOpen={mobileNavOpen}
-        onCloseMobile={() => setMobileNavOpen(false)}
+        cartCount={cart?.item_count || 0}
+        cartTotal={cart?.total_inr || 0}
         onSelectView={setActiveView}
-        onNewChat={handleNewChat}
-        onSelectThread={handleSelectThread}
         onOpenProfile={() => {
           setAuthModalMode("profile");
           setAuthModalOpen(true);
         }}
+        onToggleCart={() => setMobileCartOpen((v) => !v)}
         onLogout={handleLogout}
       />
 
-      <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
-        <HeaderBar
-          activeView={activeView}
-          user={user}
-          health={health}
-          cartCount={cart?.item_count || 0}
-          cartTotal={cart?.total_inr || 0}
-          onOpenMobileNav={() => setMobileNavOpen(true)}
-          onOpenProfile={() => {
-            setAuthModalMode("profile");
-            setAuthModalOpen(true);
-          }}
-          onToggleCart={() => setMobileCartOpen((v) => !v)}
-        />
-
-        <div className="flex min-h-0 flex-1 overflow-hidden">
-          <section className="flex min-w-0 flex-1 flex-col overflow-hidden">
-            {activeView === "chat" && (
-              <>
-                {messages.length > 0 && (suggestions || preferences?.quick_reorder_prompt) && (
-                  <div className="border-b border-white/[0.06] bg-[#0B0B0F]/80 px-4 py-2">
-                    <div className="mx-auto max-w-4xl">
-                      <SuggestionChips
-                        context={suggestions}
-                        preferences={preferences}
-                        onSelectPrompt={handleSendMessage}
-                        compact
-                      />
-                    </div>
-                  </div>
-                )}
-
-                <ChatPanel
-                  user={user}
-                  messages={messages}
-                  onQuickReply={handleSendMessage}
-                  onQuickAddDish={handleQuickAddDish}
-                  onExploreCuisine={(c) => {
-                    setExploreCuisine(c);
-                    setExploreRestaurantId(null);
-                    setActiveView("explore");
-                  }}
-                  onInspectRestaurant={(rid) => {
-                    setExploreRestaurantId(rid);
-                    setActiveView("explore");
-                  }}
-                  welcomeSlot={
+      <main className="flex min-h-0 flex-1 overflow-hidden">
+        <section className="flex min-w-0 flex-1 flex-col overflow-hidden">
+          {activeView === "chat" && (
+            <>
+              {messages.length > 0 && (suggestions || preferences?.quick_reorder_prompt) && (
+                <div className="border-b border-[#D5CBB9] bg-[#FAF7F2] px-4 py-2 sm:px-8">
+                  <div className="mx-auto max-w-5xl">
                     <SuggestionChips
                       context={suggestions}
                       preferences={preferences}
                       onSelectPrompt={handleSendMessage}
+                      compact
                     />
-                  }
-                />
+                  </div>
+                </div>
+              )}
 
-                <ChatComposer
-                  disabled={!user || streaming}
-                  ttsEnabled={ttsEnabled}
-                  voiceLang={voiceLang}
-                  onToggleTts={() => {
-                    if (ttsEnabled) stopSpeaking();
-                    setTtsEnabled((v) => !v);
-                  }}
-                  onChangeLang={setVoiceLang}
-                  onSend={handleSendMessage}
-                />
-              </>
-            )}
-
-            {activeView === "explore" && user && (
-              <ExploreView
+              <ChatPanel
                 user={user}
-                initialCuisine={exploreCuisine}
-                initialRestaurantId={exploreRestaurantId}
-                onCartUpdated={setCart}
-                onAskGenie={(prompt) => {
+                messages={messages}
+                threads={threads}
+                activeThreadId={threadId}
+                onNewChat={handleNewChat}
+                onSelectThread={handleSelectThread}
+                onQuickReply={handleSendMessage}
+                onQuickAddDish={handleQuickAddDish}
+                onExploreCuisine={(c) => {
+                  setExploreCuisine(c);
                   setExploreRestaurantId(null);
-                  handleSendMessage(prompt);
+                  setActiveView("explore");
                 }}
-                onToast={pushToast}
+                onInspectRestaurant={(rid) => {
+                  setExploreRestaurantId(rid);
+                  setActiveView("explore");
+                }}
+                welcomeSlot={
+                  <SuggestionChips
+                    context={suggestions}
+                    preferences={preferences}
+                    onSelectPrompt={handleSendMessage}
+                  />
+                }
               />
-            )}
 
-            {activeView === "orders" && (
-              <OrdersView
-                preferences={preferences}
-                onReorder={(prompt) => handleSendMessage(prompt)}
+              <ChatComposer
+                disabled={!user || streaming}
+                ttsEnabled={ttsEnabled}
+                voiceLang={voiceLang}
+                onToggleTts={() => {
+                  if (ttsEnabled) stopSpeaking();
+                  setTtsEnabled((v) => !v);
+                }}
+                onChangeLang={setVoiceLang}
+                onSend={handleSendMessage}
               />
-            )}
+            </>
+          )}
 
-            {activeView === "mcp" && (
-              <McpLabView
-                health={health}
-                user={user}
-                onRunScenario={(prompt) => handleSendMessage(prompt)}
-              />
-            )}
-          </section>
+          {activeView === "explore" && user && (
+            <ExploreView
+              user={user}
+              initialCuisine={exploreCuisine}
+              initialRestaurantId={exploreRestaurantId}
+              onCartUpdated={setCart}
+              onAskGenie={(prompt) => {
+                setExploreRestaurantId(null);
+                handleSendMessage(prompt);
+              }}
+              onToast={pushToast}
+            />
+          )}
 
-          <CartSidebar
-            cart={cart}
-            mobileOpen={mobileCartOpen}
-            onCloseMobile={() => setMobileCartOpen(false)}
-            onCartUpdated={setCart}
-            onOrderPlaced={handleOrderPlacedFromSidebar}
-            onOpenGroupOrder={() => setGroupOpen(true)}
-          />
-        </div>
-      </div>
+          {activeView === "orders" && (
+            <OrdersView
+              preferences={preferences}
+              onReorder={(prompt) => handleSendMessage(prompt)}
+            />
+          )}
+
+          {activeView === "mcp" && (
+            <McpLabView
+              health={health}
+              user={user}
+              onRunScenario={(prompt) => handleSendMessage(prompt)}
+            />
+          )}
+        </section>
+
+        <CartSidebar
+          cart={cart}
+          mobileOpen={mobileCartOpen}
+          onCloseMobile={() => setMobileCartOpen(false)}
+          onCartUpdated={setCart}
+          onOrderPlaced={handleOrderPlacedFromSidebar}
+          onOpenGroupOrder={() => setGroupOpen(true)}
+        />
+      </main>
 
       <AuthModal
         open={authModalOpen}
@@ -473,7 +460,7 @@ export default function HomePage() {
         onClose={() => setGroupOpen(false)}
         onMerged={(updatedCart) => {
           setCart(updatedCart);
-          pushToast({ kind: "success", title: "Group order merged safely!" });
+          pushToast({ kind: "success", title: "Group picks merged safely" });
         }}
       />
 

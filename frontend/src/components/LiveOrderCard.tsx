@@ -1,26 +1,18 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import {
-  CheckCircle2,
-  Clock,
-  ChefHat,
-  Bike,
-  XCircle,
-  PackageCheck,
-  Radio,
-} from "lucide-react";
 import { cancelOrderApi, streamOrderApi } from "@/lib/api";
 import type { OrderData, OrderEventItem } from "@/lib/types";
 
 const STEPS = [
-  { key: "PLACED", label: "Placed", icon: PackageCheck },
-  { key: "ACCEPTED", label: "Accepted", icon: CheckCircle2 },
-  { key: "PREPARING", label: "Preparing", icon: ChefHat },
-  { key: "OUT_FOR_DELIVERY", label: "On the way", icon: Bike },
-  { key: "DELIVERED", label: "Delivered", icon: CheckCircle2 },
+  { key: "PLACED", label: "Placed" },
+  { key: "ACCEPTED", label: "Accepted" },
+  { key: "PREPARING", label: "Kitchen" },
+  { key: "OUT_FOR_DELIVERY", label: "En route" },
+  { key: "DELIVERED", label: "Arrived" },
 ] as const;
 
+/** Heritage dispatch timetable order tracker subscribed to SSE updates. */
 export function LiveOrderCard({
   orderId,
   initialOrder,
@@ -95,8 +87,8 @@ export function LiveOrderCard({
 
   if (!order) {
     return (
-      <div className="mt-3 rounded-2xl border border-white/10 bg-[#121218] p-4 text-xs text-zinc-400">
-        Connecting to live SSE stream for <span className="font-mono text-zinc-200">{orderId}</span>…
+      <div className="mt-3 border border-[#D5CBB9] bg-[#FFFDF9] p-4 font-mono text-[11px] text-[#5A6258]">
+        Dialing live stream for {orderId}...
       </div>
     );
   }
@@ -106,78 +98,75 @@ export function LiveOrderCard({
   const progressPct = isCancelled ? 0 : Math.max(0, (currentIdx / (STEPS.length - 1)) * 100);
 
   return (
-    <div className="mt-3 overflow-hidden rounded-2xl border border-[#FF5A1F]/30 bg-gradient-to-br from-[#191513] via-[#121218] to-[#0D0D12] p-4 shadow-xl">
-      <div className="mb-4 flex flex-wrap items-start justify-between gap-2">
+    <div className="mt-4 border border-[#16211A] bg-[#FFFDF9] p-4 shadow-[4px_4px_0px_#16211A]">
+      <div className="flex flex-wrap items-start justify-between gap-2 border-b border-dashed border-[#16211A]/25 pb-3">
         <div>
-          <div className="flex items-center gap-2">
-            <span className="font-mono text-xs font-bold text-orange-300">{order.order_id}</span>
+          <div className="flex items-center gap-2 font-mono text-[10px]">
+            <span className="font-semibold text-[#16211A]">{order.order_id}</span>
             <span
-              className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
+              className={`px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-widest ${
                 isCancelled
-                  ? "bg-rose-500/20 text-rose-300"
+                  ? "bg-[#B8472A] text-[#FFFDF9]"
                   : order.status === "DELIVERED"
-                    ? "bg-emerald-500/20 text-emerald-300"
-                    : "bg-[#FF5A1F]/20 text-orange-200"
+                    ? "bg-[#1D4331] text-[#F4EFE6]"
+                    : "bg-[#9F7014] text-[#FFFDF9]"
               }`}
             >
-              {liveConnected && !order.is_terminal && (
-                <Radio className="h-2.5 w-2.5 animate-pulse" />
-              )}
+              {liveConnected && !order.is_terminal ? "LIVE · " : ""}
               {order.status.replaceAll("_", " ")}
             </span>
           </div>
-          <p className="mt-1 font-display text-sm font-bold text-white">{order.restaurant_name}</p>
+          <p className="mt-1 font-display text-lg font-bold text-[#16211A]">
+            {order.restaurant_name}
+          </p>
         </div>
 
-        <div className="text-right">
-          <p className="font-mono text-sm font-bold text-white">₹{order.total_inr}</p>
-          <p className="flex items-center justify-end gap-1 text-[11px] text-zinc-400">
-            <Clock className="h-3 w-3 text-[#FF5A1F]" />
+        <div className="text-right font-mono">
+          <p className="text-sm font-bold text-[#16211A]">₹{order.total_inr}</p>
+          <p className="text-[10px] uppercase tracking-wider text-[#5A6258]">
             {isCancelled
-              ? "Cancelled"
+              ? "VOID"
               : order.status === "DELIVERED"
-                ? "Delivered"
-                : `~${order.eta_remaining_minutes} min`}
+                ? "COMPLETE"
+                : `ETA ${order.eta_remaining_minutes}M`}
           </p>
         </div>
       </div>
 
       {isCancelled ? (
-        <div className="mb-3 flex items-center gap-2 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-200">
-          <XCircle className="h-4 w-4 shrink-0" />
-          Order was cancelled.
+        <div className="my-3 border border-[#B8472A] bg-[#F6E7E2] px-3 py-2 font-mono text-[10.5px] uppercase tracking-wider text-[#B8472A]">
+          Order voided at customer request.
         </div>
       ) : (
-        <div className="relative mb-5">
-          {/* Connecting Progress Track */}
-          <div className="absolute left-[10%] right-[10%] top-4 h-0.5 bg-white/[0.08]">
+        <div className="relative my-5">
+          <div className="absolute left-[8%] right-[8%] top-[7px] h-[2px] bg-[#E6DDD0]">
             <div
               style={{ width: `${progressPct}%` }}
-              className="h-full bg-gradient-to-r from-emerald-400 to-[#FF5A1F] transition-all duration-700"
+              className="h-full bg-[#1D4331] transition-all duration-700"
             />
           </div>
-
-          <div className="relative grid grid-cols-5 gap-1">
+          <div className="relative grid grid-cols-5">
             {STEPS.map((st, idx) => {
-              const Icon = st.icon;
               const done = currentIdx >= idx;
               const active = currentIdx === idx;
               return (
                 <div key={st.key} className="flex flex-col items-center text-center">
-                  <div
-                    className={`flex h-8 w-8 items-center justify-center rounded-full border transition-all duration-500 ${
-                      active
-                        ? "border-[#FF5A1F] bg-[#FF5A1F] text-white shadow-[0_0_20px_rgba(255,90,31,0.55)]"
-                        : done
-                          ? "border-emerald-400/70 bg-[#0E2118] text-emerald-300"
-                          : "border-white/10 bg-[#14141A] text-zinc-600"
-                    }`}
-                  >
-                    <Icon className="h-3.5 w-3.5" />
-                  </div>
                   <span
-                    className={`mt-1.5 text-[10px] font-semibold ${
-                      active ? "text-orange-200" : done ? "text-zinc-200" : "text-zinc-600"
+                    className={`h-4 w-4 border transition-all duration-500 ${
+                      active
+                        ? "border-[#16211A] bg-[#B8472A] scale-110"
+                        : done
+                          ? "border-[#1D4331] bg-[#1D4331]"
+                          : "border-[#C8BEAC] bg-[#FFFDF9]"
+                    }`}
+                  />
+                  <span
+                    className={`mt-2 font-mono text-[9.5px] uppercase tracking-wider ${
+                      active
+                        ? "font-semibold text-[#B8472A]"
+                        : done
+                          ? "font-semibold text-[#16211A]"
+                          : "text-[#8A8374]"
                     }`}
                   >
                     {st.label}
@@ -189,14 +178,13 @@ export function LiveOrderCard({
         </div>
       )}
 
-      <div className="space-y-1 border-t border-white/[0.06] pt-2.5">
+      <div className="space-y-1 border-t border-dashed border-[#16211A]/25 pt-2.5 font-mono text-[10px]">
         {events.slice(-4).map((ev, i) => (
-          <div key={`${ev.status}-${i}`} className="flex items-start justify-between gap-2 text-[11px]">
-            <span className="text-zinc-300">
-              <span className="font-mono font-bold text-orange-300">{ev.status}</span> —{" "}
-              {ev.message}
+          <div key={`${ev.status}-${i}`} className="flex items-start justify-between gap-2">
+            <span className="text-[#5A6258]">
+              <strong className="text-[#16211A]">{ev.status}</strong> — {ev.message}
             </span>
-            <span className="shrink-0 font-mono text-[10px] text-zinc-500">
+            <span className="shrink-0 text-[#8A8374]">
               {new Date(ev.timestamp).toLocaleTimeString([], {
                 hour: "2-digit",
                 minute: "2-digit",
@@ -207,16 +195,18 @@ export function LiveOrderCard({
         ))}
       </div>
 
-      {cancelError && <p className="mt-2 text-xs text-rose-300">{cancelError}</p>}
+      {cancelError && (
+        <p className="mt-2 font-mono text-[10px] text-[#B8472A]">{cancelError}</p>
+      )}
 
       {order.can_cancel && (
         <div className="mt-3 flex justify-end">
           <button
             onClick={handleCancel}
             disabled={cancelling}
-            className="rounded-xl border border-rose-500/40 bg-rose-500/12 px-3 py-1.5 text-xs font-semibold text-rose-200 transition hover:bg-rose-500/20 disabled:opacity-50"
+            className="border border-[#B8472A] bg-transparent px-3 py-1 font-mono text-[10px] font-semibold uppercase tracking-widest text-[#B8472A] transition hover:bg-[#B8472A] hover:text-[#FFFDF9] disabled:opacity-50"
           >
-            {cancelling ? "Cancelling..." : "Cancel Order"}
+            {cancelling ? "Voiding..." : "Cancel Order"}
           </button>
         </div>
       )}

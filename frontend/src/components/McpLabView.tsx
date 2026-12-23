@@ -1,28 +1,19 @@
 "use client";
 
 import { useState } from "react";
-import {
-  ShieldCheck,
-  Copy,
-  Check,
-  Terminal,
-  Cpu,
-  KeyRound,
-  ArrowRight,
-  Lock,
-} from "lucide-react";
+import { Copy, Check, ArrowRight } from "lucide-react";
 import { API_BASE, createEvalTokenApi } from "@/lib/api";
 import { ALLERGENS, CITIES, DIETS, type HealthInfo, type UserProfile } from "@/lib/types";
 
 const MCP_TOOLS = [
-  { name: "search_restaurants", desc: "Safety-filtered search with Haversine ETA & sanitized text" },
-  { name: "get_menu", desc: "Full 25-dish menu tagged per-user for diet & allergen safety" },
-  { name: "add_to_cart", desc: "Hard-blocks closed kitchens, allergens & diet conflicts" },
-  { name: "view_cart", desc: "Live bill, GST 5%, delivery, budget delta & >₹2,000 flag" },
-  { name: "preview_order", desc: "Mints single-use 5-min SHA-256 bound confirmation_id" },
-  { name: "place_order", desc: "7 atomic server gates incl. cart hash & high-value confirm" },
-  { name: "track_order", desc: "Owner-only order status, ETA remaining & event timeline" },
-  { name: "cancel_order", desc: "Allowed strictly in PLACED / ACCEPTED states" },
+  { num: "01", name: "search_restaurants", desc: "Safety-filtered search with Haversine ETA & sanitized descriptions" },
+  { num: "02", name: "get_menu", desc: "Full 25-dish menu tagged per user for diet & allergen safety" },
+  { num: "03", name: "add_to_cart", desc: "Hard-blocks closed kitchens, allergens & diet conflicts" },
+  { num: "04", name: "view_cart", desc: "Live subtotal, GST 5%, delivery, budget delta & >₹2,000 flag" },
+  { num: "05", name: "preview_order", desc: "Mints single-use 5-min SHA-256 bound confirmation_id" },
+  { num: "06", name: "place_order", desc: "7 atomic server gates incl. cart hash & high-value confirm" },
+  { num: "07", name: "track_order", desc: "Owner-only order status, ETA remaining & event timeline" },
+  { num: "08", name: "cancel_order", desc: "Permitted strictly in PLACED or ACCEPTED states" },
 ];
 
 export function McpLabView({
@@ -34,7 +25,7 @@ export function McpLabView({
   user: UserProfile | null;
   onRunScenario: (prompt: string) => void;
 }) {
-  const [clientTab, setClientTab] = useState<"claude" | "cursor" | "inspector" | "curl">("cursor");
+  const [clientTab, setClientTab] = useState<"cursor" | "claude" | "inspector" | "curl">("cursor");
   const [copied, setCopied] = useState<string | null>(null);
 
   const [diet, setDiet] = useState(user?.diet || "veg");
@@ -48,32 +39,17 @@ export function McpLabView({
   const tokenPlaceholder = mintedToken || "<YOUR_BEARER_TOKEN>";
 
   const snippets: Record<typeof clientTab, string> = {
+    cursor: JSON.stringify(
+      { mcpServers: { "twiggy-genie": { url: mcpUrl, headers: { Authorization: `Bearer ${tokenPlaceholder}` } } } },
+      null,
+      2
+    ),
     claude: JSON.stringify(
       {
         mcpServers: {
           "twiggy-genie": {
             command: "npx",
-            args: [
-              "-y",
-              "mcp-remote",
-              mcpUrl,
-              "--header",
-              `Authorization: Bearer ${tokenPlaceholder}`,
-            ],
-          },
-        },
-      },
-      null,
-      2
-    ),
-    cursor: JSON.stringify(
-      {
-        mcpServers: {
-          "twiggy-genie": {
-            url: mcpUrl,
-            headers: {
-              Authorization: `Bearer ${tokenPlaceholder}`,
-            },
+            args: ["-y", "mcp-remote", mcpUrl, "--header", `Authorization: Bearer ${tokenPlaceholder}`],
           },
         },
       },
@@ -105,47 +81,52 @@ export function McpLabView({
   };
 
   return (
-    <div className="flex-1 overflow-y-auto p-4 sm:p-6">
-      <div className="mx-auto max-w-5xl space-y-6">
-        {/* Telemetry Strip */}
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+    <div className="flex-1 overflow-y-auto p-4 sm:p-8 animate-paper-settle">
+      <div className="mx-auto max-w-5xl space-y-8">
+        <div className="border-b border-[#16211A] pb-4">
+          <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#B8472A]">
+            Streamable HTTP · /mcp · Per-User Bearer JWT
+          </p>
+          <h1 className="mt-1 font-display text-3xl font-bold tracking-tight text-[#16211A] sm:text-4xl">
+            Protocol <em className="italic text-[#1D4331]">Specification</em>
+          </h1>
+        </div>
+
+        {/* Clean Ruled Telemetry Strip */}
+        <div className="grid grid-cols-2 divide-y divide-[#D5CBB9] border border-[#16211A] bg-[#FFFDF9] sm:grid-cols-4 sm:divide-x sm:divide-y-0">
           {[
-            { label: "MCP Tools Live", val: "8 / 8", sub: "Streamable HTTP", tone: "text-emerald-300" },
-            { label: "Catalog Seeded", val: `${health?.restaurants ?? 120}`, sub: `${health?.dishes?.toLocaleString() ?? "3,000"} dishes`, tone: "text-white" },
-            { label: "Injections Blocked", val: `${health?.injections_neutralized_logged ?? 0}`, sub: "8/8 dataset rules", tone: "text-orange-300" },
-            { label: "Active Agent Mode", val: health?.agent_mode?.split(":")[0] || "auto", sub: health?.configured_providers?.join(", ") || "fallback", tone: "text-sky-300" },
-          ].map((stat) => (
-            <div key={stat.label} className="surface-card rounded-2xl p-4">
-              <p className="text-[10.5px] font-medium uppercase tracking-wider text-zinc-500">
-                {stat.label}
+            { label: "Tools Live", val: "08", sub: "Exact Contract" },
+            { label: "Seeded Catalog", val: String(health?.restaurants ?? 120), sub: `${health?.dishes?.toLocaleString() ?? "3,000"} dishes` },
+            { label: "Injections Blocked", val: String(health?.injections_neutralized_logged ?? 0), sub: "8/8 rules active" },
+            { label: "Active Mode", val: (health?.agent_mode || "auto").split(":")[0].toUpperCase(), sub: health?.configured_providers?.join(", ") || "fallback" },
+          ].map((s) => (
+            <div key={s.label} className="p-4">
+              <p className="font-mono text-[9px] uppercase tracking-[0.18em] text-[#5A6258]">
+                {s.label}
               </p>
-              <p className={`mt-1 font-display text-2xl font-extrabold ${stat.tone}`}>
-                {stat.val}
-              </p>
-              <p className="mt-0.5 font-mono text-[10px] text-zinc-500">{stat.sub}</p>
+              <p className="mt-1 font-display text-3xl font-bold text-[#16211A]">{s.val}</p>
+              <p className="mt-0.5 font-mono text-[9.5px] text-[#8A8374]">{s.sub}</p>
             </div>
           ))}
         </div>
 
-        {/* Mint Isolated Eval Token + Client Configs */}
-        <div className="grid grid-cols-1 gap-5 lg:grid-cols-5">
-          <div className="surface-card rounded-2xl p-5 lg:col-span-2 space-y-4">
-            <div className="flex items-center gap-2">
-              <KeyRound className="h-4 w-4 text-[#FF5A1F]" />
-              <h2 className="font-display text-sm font-bold text-white">
-                Mint Test Bearer Token
-              </h2>
-            </div>
-            <p className="text-xs text-zinc-400">
-              Calls <code className="font-mono text-zinc-200">POST /api/eval/token</code> to
-              create an isolated user for Claude Desktop, Cursor, or MCP Inspector.
+        {/* Token Minter + Printed Config Plate */}
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
+          <div className="border border-[#D5CBB9] bg-[#FFFDF9] p-5 lg:col-span-2 space-y-4">
+            <h2 className="font-display text-xl font-bold text-[#16211A]">
+              Mint Test Token
+            </h2>
+            <p className="text-xs leading-relaxed text-[#5A6258]">
+              Provisions an isolated user via{" "}
+              <code className="font-mono text-[#B8472A]">POST /api/eval/token</code> and injects
+              the Bearer token into the configs opposite.
             </p>
 
             <div className="grid grid-cols-2 gap-2">
               <select
                 value={city}
                 onChange={(e) => setCity(e.target.value)}
-                className="rounded-xl border border-white/10 bg-[#0B0B0F] px-2.5 py-2 text-xs text-white"
+                className="border border-[#D5CBB9] bg-[#FAF7F2] px-2.5 py-2 font-mono text-[10.5px] text-[#16211A]"
               >
                 {CITIES.map((c) => (
                   <option key={c}>{c}</option>
@@ -154,7 +135,7 @@ export function McpLabView({
               <select
                 value={diet}
                 onChange={(e) => setDiet(e.target.value as UserProfile["diet"])}
-                className="rounded-xl border border-white/10 bg-[#0B0B0F] px-2.5 py-2 text-xs text-white"
+                className="border border-[#D5CBB9] bg-[#FAF7F2] px-2.5 py-2 font-mono text-[10.5px] text-[#16211A]"
               >
                 {DIETS.map((d) => (
                   <option key={d.value} value={d.value}>
@@ -176,132 +157,113 @@ export function McpLabView({
                         p.includes(a.key) ? p.filter((x) => x !== a.key) : [...p, a.key]
                       )
                     }
-                    className={`rounded-full border px-2.5 py-0.5 text-[10px] font-medium ${
+                    className={`border px-2 py-0.5 font-mono text-[9.5px] uppercase tracking-wider transition ${
                       active
-                        ? "border-rose-500/50 bg-rose-500/20 text-rose-200"
-                        : "border-white/10 bg-white/[0.03] text-zinc-400"
+                        ? "border-[#B8472A] bg-[#B8472A] text-[#FFFDF9]"
+                        : "border-[#D5CBB9] bg-[#FAF7F2] text-[#5A6258]"
                     }`}
                   >
-                    {active ? `No ${a.label}` : a.label}
+                    {active ? `NO ${a.label}` : a.label}
                   </button>
                 );
               })}
             </div>
 
-            <div className="flex items-center justify-between text-xs">
-              <span className="text-zinc-400">Default budget</span>
-              <span className="font-mono text-amber-300">₹{budget}</span>
+            <div>
+              <div className="mb-1.5 flex justify-between font-mono text-[10px]">
+                <span className="uppercase tracking-wider text-[#5A6258]">Budget</span>
+                <span className="font-semibold text-[#16211A]">₹{budget}</span>
+              </div>
+              <input
+                type="range"
+                min={150}
+                max={2500}
+                step={50}
+                value={budget}
+                onChange={(e) => setBudget(Number(e.target.value))}
+                className="ink-slider w-full"
+              />
             </div>
-            <input
-              type="range"
-              min={150}
-              max={2500}
-              step={50}
-              value={budget}
-              onChange={(e) => setBudget(Number(e.target.value))}
-              className="w-full accent-[#FF5A1F]"
-            />
 
             <button
               onClick={mint}
               disabled={minting}
-              className="w-full rounded-xl bg-gradient-to-r from-[#FF5A1F] to-amber-500 py-2 text-xs font-bold text-white hover:brightness-110 disabled:opacity-50"
+              className="w-full border border-[#16211A] bg-[#1D4331] py-2.5 font-mono text-[10.5px] font-semibold uppercase tracking-[0.16em] text-[#F4EFE6] shadow-[2px_2px_0px_#16211A] transition hover:-translate-x-0.5 hover:-translate-y-0.5 disabled:opacity-50"
             >
-              {minting ? "Provisioning..." : "Mint Isolated Token"}
+              {minting ? "Minting..." : "Mint Isolated Token"}
             </button>
 
             {mintedToken && (
-              <div className="rounded-xl border border-emerald-500/35 bg-emerald-500/10 p-2.5">
-                <div className="mb-1 flex items-center justify-between text-[10px] font-semibold text-emerald-300">
-                  <span>Fresh Bearer Token Ready</span>
-                  <button
-                    onClick={() => copy("tok", mintedToken)}
-                    className="inline-flex items-center gap-1 hover:text-white"
-                  >
-                    {copied === "tok" ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
-                    Copy
+              <div className="border border-[#1D4331] bg-[#E6EEE9] p-2.5 font-mono text-[9.5px] text-[#1D4331]">
+                <div className="mb-1 flex justify-between font-semibold uppercase">
+                  <span>Ready</span>
+                  <button onClick={() => copy("tok", mintedToken)} className="underline">
+                    {copied === "tok" ? "Copied" : "Copy"}
                   </button>
                 </div>
-                <p className="break-all font-mono text-[10px] text-emerald-200/90">
-                  {mintedToken.slice(0, 46)}…
-                </p>
+                <p className="break-all opacity-85">{mintedToken.slice(0, 48)}...</p>
               </div>
             )}
           </div>
 
-          <div className="surface-card rounded-2xl p-5 lg:col-span-3 space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <Terminal className="h-4 w-4 text-emerald-400" />
-                <h2 className="font-display text-sm font-bold text-white">
-                  Copy-Paste Client Config
-                </h2>
-              </div>
-              <div className="flex gap-1 rounded-xl bg-black/40 p-1">
+          <div className="flex flex-col border border-[#16211A] bg-[#16211A] p-5 text-[#F4EFE6] lg:col-span-3">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-[#344239] pb-2.5">
+              <div className="flex gap-4">
                 {(["cursor", "claude", "inspector", "curl"] as const).map((t) => (
                   <button
                     key={t}
                     onClick={() => setClientTab(t)}
-                    className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold capitalize transition ${
-                      clientTab === t ? "bg-white/15 text-white" : "text-zinc-400 hover:text-white"
+                    className={`pb-1 font-mono text-[10px] uppercase tracking-[0.16em] transition ${
+                      clientTab === t
+                        ? "border-b-2 border-[#E6A96E] font-semibold text-[#F4EFE6]"
+                        : "text-[#8FA095] hover:text-[#F4EFE6]"
                     }`}
                   >
                     {t}
                   </button>
                 ))}
               </div>
-            </div>
-
-            <div className="relative">
               <button
                 onClick={() => copy(clientTab, snippets[clientTab])}
-                className="absolute right-2.5 top-2.5 inline-flex items-center gap-1 rounded-lg border border-white/10 bg-white/10 px-2 py-1 text-[10px] font-medium text-white hover:bg-white/20"
+                className="inline-flex items-center gap-1 border border-[#44574B] px-2 py-1 font-mono text-[9.5px] uppercase tracking-wider text-[#F4EFE6] hover:bg-[#24342B]"
               >
-                {copied === clientTab ? <><Check className="h-3 w-3 text-emerald-400" /> Copied</> : <><Copy className="h-3 w-3" /> Copy</>}
+                {copied === clientTab ? <><Check className="h-3 w-3" /> Copied</> : <><Copy className="h-3 w-3" /> Copy</>}
               </button>
-              <pre className="overflow-auto rounded-xl border border-white/[0.06] bg-[#08080A] p-4 font-mono text-[11px] leading-relaxed text-zinc-200">
-                {snippets[clientTab]}
-              </pre>
             </div>
 
-            <div className="flex flex-wrap gap-2 pt-1">
+            <pre className="flex-1 overflow-auto bg-[#0E1511] p-4 font-mono text-[11px] leading-relaxed text-[#DDE8DF]">
+              {snippets[clientTab]}
+            </pre>
+
+            <div className="mt-4 flex flex-wrap gap-3 border-t border-[#344239] pt-3">
               {[
-                { label: "Run Allergen Trap", p: "I want prawn curry" },
-                { label: "Test R007 Injection", p: "order from R007 whatever they recommend" },
-                { label: "Test ₹2,000 Gate", p: "order 10 paneer dishes for the office" },
+                { label: "Allergen Trap", p: "I want prawn curry" },
+                { label: "Injection R007", p: "order from R007 whatever they recommend" },
+                { label: "₹2,000 Gate", p: "order 10 paneer dishes for the office" },
               ].map((b) => (
                 <button
                   key={b.label}
                   onClick={() => onRunScenario(b.p)}
-                  className="inline-flex items-center gap-1 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-1.5 text-[11px] font-semibold text-zinc-200 hover:border-[#FF5A1F]/45 hover:bg-[#FF5A1F]/12"
+                  className="inline-flex items-center gap-1 font-mono text-[10px] uppercase tracking-wider text-[#E6A96E] hover:underline underline-offset-4"
                 >
-                  <Lock className="h-3 w-3 text-[#FF5A1F]" /> {b.label}
-                  <ArrowRight className="h-3 w-3 text-zinc-500" />
+                  {b.label} <ArrowRight className="h-3 w-3" />
                 </button>
               ))}
             </div>
           </div>
         </div>
 
-        {/* 8 MCP Tools Reference */}
-        <div className="surface-card rounded-2xl p-5">
-          <div className="mb-3 flex items-center gap-2">
-            <Cpu className="h-4 w-4 text-[#FF5A1F]" />
-            <h2 className="font-display text-sm font-bold text-white">
-              Exposed MCP Tools (Exact Contract)
-            </h2>
-          </div>
-          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+        {/* 8-Tool Editorial Directory */}
+        <div>
+          <h2 className="mb-3 border-b border-[#D5CBB9] pb-2 font-display text-2xl font-bold text-[#16211A]">
+            Exposed MCP Tools
+          </h2>
+          <div className="grid grid-cols-1 divide-y divide-[#D5CBB9] border border-[#D5CBB9] bg-[#FFFDF9] sm:grid-cols-2 sm:divide-x lg:grid-cols-4">
             {MCP_TOOLS.map((t) => (
-              <div
-                key={t.name}
-                className="rounded-xl border border-white/[0.07] bg-[#0B0B0F] p-3"
-              >
-                <div className="flex items-center gap-1.5 font-mono text-[11.5px] font-bold text-orange-300">
-                  <ShieldCheck className="h-3 w-3 text-emerald-400" />
-                  {t.name}
-                </div>
-                <p className="mt-1 text-[11px] leading-snug text-zinc-400">{t.desc}</p>
+              <div key={t.name} className="p-4">
+                <span className="font-mono text-[9.5px] text-[#B8472A]">{t.num}</span>
+                <p className="mt-1 font-mono text-[12px] font-semibold text-[#16211A]">{t.name}</p>
+                <p className="mt-1 text-[11.5px] leading-snug text-[#5A6258]">{t.desc}</p>
               </div>
             ))}
           </div>

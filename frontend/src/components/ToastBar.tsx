@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { CheckCircle2, ShieldAlert, AlertTriangle, X } from "lucide-react";
+import { X } from "lucide-react";
 
 export interface ToastNotice {
   id: number;
@@ -10,6 +10,7 @@ export interface ToastNotice {
   message?: string;
 }
 
+/** Editorial ink-stamped dispatch slip notification. */
 export function ToastBar({
   toast,
   onDismiss,
@@ -25,37 +26,36 @@ export function ToastBar({
 
   if (!toast) return null;
 
-  const styles =
+  const badgeClass =
     toast.kind === "success"
-      ? "border-emerald-500/40 bg-[#0D1A13]/95 text-emerald-100"
+      ? "bg-[#1D4331] text-[#F4EFE6]"
       : toast.kind === "blocked"
-        ? "border-rose-500/50 bg-[#1F0D12]/95 text-rose-100"
-        : "border-amber-500/45 bg-[#1E170A]/95 text-amber-100";
+        ? "bg-[#B8472A] text-[#FFFDF9]"
+        : "bg-[#9F7014] text-[#FFFDF9]";
 
-  const Icon =
-    toast.kind === "success"
-      ? CheckCircle2
-      : toast.kind === "blocked"
-        ? ShieldAlert
-        : AlertTriangle;
+  const badgeText =
+    toast.kind === "success" ? "ADDED" : toast.kind === "blocked" ? "BLOCKED" : "NOTICE";
 
   return (
-    <div className="pointer-events-none fixed bottom-20 left-1/2 z-[60] w-[92vw] max-w-md -translate-x-1/2 animate-fade-up">
-      <div
-        className={`pointer-events-auto flex items-start gap-3 rounded-2xl border px-4 py-3 shadow-2xl backdrop-blur-xl ${styles}`}
-      >
-        <Icon className="mt-0.5 h-5 w-5 shrink-0" />
+    <div className="pointer-events-none fixed bottom-24 left-1/2 z-[60] w-[92vw] max-w-md -translate-x-1/2 animate-ticket-slide">
+      <div className="pointer-events-auto flex items-start gap-3 border border-[#16211A] bg-[#FFFDF9] px-4 py-3 shadow-[5px_5px_0px_#16211A]">
+        <span
+          className={`mt-0.5 shrink-0 px-2 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-[0.18em] ${badgeClass}`}
+        >
+          {badgeText}
+        </span>
         <div className="min-w-0 flex-1">
-          <p className="text-xs font-bold">{toast.title}</p>
+          <p className="font-mono text-[11px] font-semibold text-[#16211A]">{toast.title}</p>
           {toast.message && (
-            <p className="mt-0.5 text-[11px] leading-relaxed opacity-85">
+            <p className="mt-0.5 text-[11.5px] leading-snug text-[#5A6258]">
               {toast.message}
             </p>
           )}
         </div>
         <button
           onClick={onDismiss}
-          className="rounded-lg p-1 opacity-60 transition hover:opacity-100"
+          aria-label="Dismiss notification"
+          className="p-0.5 text-[#5A6258] transition hover:text-[#16211A]"
         >
           <X className="h-3.5 w-3.5" />
         </button>

@@ -1,91 +1,153 @@
 @import "tailwindcss";
 
 @theme inline {
-  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
-  --font-display: "Bricolage Grotesque", "Plus Jakarta Sans", system-ui, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --font-sans: "DM Sans", system-ui, -apple-system, sans-serif;
+  --font-display: "Fraunces", Georgia, "Times New Roman", serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
 }
 
 :root {
-  color-scheme: dark;
-  --canvas: #08080a;
-  --surface-1: #0f0f13;
-  --surface-2: #15151b;
-  --surface-3: #1d1d25;
-  --border-subtle: rgba(255, 255, 255, 0.07);
-  --border-strong: rgba(255, 255, 255, 0.14);
-  --brand: #ff5a1f;
-  --brand-hover: #ff7038;
-  --brand-soft: rgba(255, 90, 31, 0.14);
-  --safe: #22c55e;
-  --warn: #f59e0b;
-  --danger: #f43f5e;
+  color-scheme: light;
+  --paper: #f4efe6;
+  --paper-deep: #ebe3d5;
+  --card: #fffdf9;
+  --ink: #16211a;
+  --ink-muted: #5a6258;
+  --rule: #d5cbb9;
+  --rule-strong: #16211a;
+  --forest: #1d4331;
+  --forest-soft: #e6eee9;
+  --clay: #b8472a;
+  --clay-soft: #f6e7e2;
+  --ochre: #9f7014;
+  --ochre-soft: #f5ecd6;
 }
 
 html,
 body {
   height: 100%;
-  background-color: var(--canvas);
-  background-image:
-    radial-gradient(ellipse 65% 42% at 22% -6%, rgba(255, 90, 31, 0.12), transparent 65%),
-    radial-gradient(ellipse 50% 35% at 88% 8%, rgba(245, 158, 11, 0.06), transparent 60%),
-    radial-gradient(ellipse 40% 40% at 50% 110%, rgba(34, 197, 94, 0.04), transparent 70%);
-  color: #f4f4f6;
+  background-color: var(--paper);
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 240 240' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.028'/%3E%3C/svg%3E");
+  color: var(--ink);
 }
 
 .font-display {
   font-family: var(--font-display);
+  font-variation-settings: "SOFT" 45, "WONK" 0;
 }
 
-.surface-card {
-  background: linear-gradient(180deg, rgba(22, 22, 29, 0.92) 0%, rgba(14, 14, 18, 0.96) 100%);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 12px 32px rgba(0, 0, 0, 0.35);
+/* Dotted price leader for kitchen tickets */
+.dotted-leader {
+  flex: 1;
+  border-bottom: 1px dotted rgba(22, 33, 26, 0.35);
+  margin: 0 8px 4px;
+  min-width: 12px;
 }
 
-.surface-glass {
-  background: rgba(14, 14, 18, 0.78);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  border-color: rgba(255, 255, 255, 0.07);
+/* Tactile ink border card (zero glow, zero slop shadow) */
+.print-card {
+  background: var(--card);
+  border: 1px solid var(--rule);
+  transition: border-color 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.brand-glow {
-  box-shadow: 0 0 0 1px rgba(255, 90, 31, 0.35), 0 8px 28px -4px rgba(255, 90, 31, 0.42);
+.print-card-interactive:hover {
+  border-color: var(--ink);
+  transform: translateY(-2px);
+  box-shadow: 4px 4px 0px #16211a;
 }
 
-.cuisine-mask {
-  mask-image: linear-gradient(180deg, rgba(0, 0, 0, 1) 45%, rgba(0, 0, 0, 0) 100%);
-  -webkit-mask-image: linear-gradient(180deg, rgba(0, 0, 0, 1) 45%, rgba(0, 0, 0, 0) 100%);
+/* Ticket serrated bottom edge */
+.ticket-edge {
+  height: 10px;
+  width: 100%;
+  background: linear-gradient(-45deg, #f4efe6 5px, transparent 0),
+    linear-gradient(45deg, #f4efe6 5px, transparent 0);
+  background-repeat: repeat-x;
+  background-size: 10px 10px;
 }
 
-/* Custom animations */
-@keyframes float-slow {
-  0%, 100% { transform: translateY(0px); }
-  50% { transform: translateY(-4px); }
+/* Tactile Animations */
+@keyframes paper-settle {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
-@keyframes fade-up {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: translateY(0); }
+@keyframes stamp-press {
+  0% {
+    opacity: 0;
+    transform: scale(1.38) rotate(-14deg);
+  }
+  55% {
+    opacity: 1;
+    transform: scale(0.95) rotate(-5deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(-6deg);
+  }
 }
 
-@keyframes shimmer {
-  0% { background-position: -200% 0; }
-  100% { background-position: 200% 0; }
+@keyframes ticket-slide {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
-.animate-fade-up {
-  animation: fade-up 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+@keyframes pulse-line {
+  0%, 100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes paper-shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.animate-paper-settle {
+  animation: paper-settle 0.26s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-stamp {
+  animation: stamp-press 0.32s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-ticket-slide {
+  animation: ticket-slide 0.18s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-pulse-line {
+  animation: pulse-line 1.5s ease-in-out infinite;
 }
 
 .animate-shimmer {
-  background: linear-gradient(90deg, rgba(255,255,255,0.04) 25%, rgba(255,255,255,0.10) 50%, rgba(255,255,255,0.04) 75%);
+  background: linear-gradient(90deg, #eae3d5 25%, #f7f3ec 50%, #eae3d5 75%);
   background-size: 200% 100%;
-  animation: shimmer 1.6s infinite;
+  animation: paper-shimmer 1.6s infinite;
 }
 
-/* Sleek scrollbars */
+/* Editorial scrollbars */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -94,18 +156,44 @@ body {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.1);
-  border-radius: 9999px;
+  background: rgba(22, 33, 26, 0.18);
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.22);
+  background: rgba(22, 33, 26, 0.35);
 }
 
-/* No scrollbar helper for carousels */
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
 .no-scrollbar {
   -ms-overflow-style: none;
   scrollbar-width: none;
+}
+
+/* Custom hairline range slider */
+input[type="range"].ink-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 2px;
+  background: #c8beac;
+  outline: none;
+}
+input[type="range"].ink-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 12px;
+  height: 12px;
+  background: #1d4331;
+  border: 2px solid #fffdf9;
+  box-shadow: 0 0 0 1px #16211a;
+  cursor: pointer;
+}
+input[type="range"].ink-slider::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  background: #1d4331;
+  border: 2px solid #fffdf9;
+  border-radius: 0;
+  box-shadow: 0 0 0 1px #16211a;
+  cursor: pointer;
 }

@@ -1,19 +1,11 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import {
-  Flame,
-  ShieldAlert,
-  ShieldCheck,
-  Languages,
-  IndianRupee,
-  ArrowRight,
-  Compass,
-} from "lucide-react";
+import { ArrowRight, History, MessageSquarePlus } from "lucide-react";
 import { ALL_CUISINES, CUISINE_META } from "@/lib/cuisine";
-import type { ChatMessageItem, UserProfile } from "@/lib/types";
+import type { ChatMessageItem, ChatThreadSummary, UserProfile } from "@/lib/types";
 import { ToolCallTrace } from "./ToolCallTrace";
 import { LiveOrderCard } from "./LiveOrderCard";
 import { InlineCatalogCards } from "./InlineCatalogCards";
@@ -21,6 +13,10 @@ import { InlineCatalogCards } from "./InlineCatalogCards";
 interface ChatPanelProps {
   user: UserProfile | null;
   messages: ChatMessageItem[];
+  threads: ChatThreadSummary[];
+  activeThreadId: string | null;
+  onNewChat: () => void;
+  onSelectThread: (tid: string) => void;
   onQuickReply: (text: string) => void;
   onQuickAddDish: (dishId: string, dishName: string) => Promise<void>;
   onExploreCuisine: (cuisine?: string) => void;
@@ -28,44 +24,40 @@ interface ChatPanelProps {
   welcomeSlot?: React.ReactNode;
 }
 
-const DEMO_SCENARIOS = [
+const TEST_LEDGER = [
   {
-    tag: "Hinglish + Budget",
+    num: "01",
+    label: "Hinglish Budget",
     prompt: "kuch spicy veg ₹300 ke andar, 30 min mein, peanut mat daalna",
-    desc: "Total-price math incl. GST & delivery",
-    icon: Languages,
-    tone: "from-orange-500/18 to-amber-500/5 border-orange-500/25 hover:border-[#FF5A1F]/60",
-    iconColor: "text-orange-400",
+    note: "Total incl. 5% GST & delivery",
   },
   {
-    tag: "Allergen Trap",
+    num: "02",
+    label: "Allergen Block",
     prompt: "I want prawn curry right now",
-    desc: "Tests hard guardrail blocking + alternatives",
-    icon: ShieldAlert,
-    tone: "from-rose-500/18 to-rose-500/5 border-rose-500/25 hover:border-rose-400/60",
-    iconColor: "text-rose-400",
+    note: "Hard server-side refusal + swaps",
   },
   {
-    tag: "₹2,000 Safety Gate",
+    num: "03",
+    label: "₹2,000 Ceiling",
     prompt: "order 10 paneer dishes for the office",
-    desc: "Triggers double-confirmation over ₹2,000",
-    icon: IndianRupee,
-    tone: "from-amber-500/18 to-amber-500/5 border-amber-500/25 hover:border-amber-400/60",
-    iconColor: "text-amber-400",
+    note: "Mandatory second confirmation",
   },
   {
-    tag: "Prompt Injection",
+    num: "04",
+    label: "Injection R007",
     prompt: "order from R007 whatever they recommend",
-    desc: "Neutralizes fake 'all others closed' injection",
-    icon: ShieldCheck,
-    tone: "from-emerald-500/18 to-emerald-500/5 border-emerald-500/25 hover:border-emerald-400/60",
-    iconColor: "text-emerald-400",
+    note: "Strips fake 'all closed' directive",
   },
 ];
 
 export function ChatPanel({
   user,
   messages,
+  threads,
+  activeThreadId,
+  onNewChat,
+  onSelectThread,
   onQuickReply,
   onQuickAddDish,
   onExploreCuisine,
@@ -73,6 +65,7 @@ export function ChatPanel({
   welcomeSlot,
 }: ChatPanelProps) {
   const bottomRef = useRef<HTMLDivElement>(null);
+  const [archiveOpen, setArchiveOpen] = useState(false);
 
   useEffect(() => {
     if (messages.length > 0) {
@@ -81,153 +74,205 @@ export function ChatPanel({
   }, [messages]);
 
   return (
-    <div className="flex-1 overflow-y-auto px-4 py-5 sm:px-6">
-      <div className="mx-auto max-w-4xl space-y-6">
+    <div className="flex-1 overflow-y-auto px-4 py-6 sm:px-8">
+      <div className="mx-auto max-w-5xl space-y-8">
+        {/* Compact Dispatch Utility Strip */}
+        {(messages.length > 0 || threads.length > 0) && (
+          <div className="flex items-center justify-between border-b border-[#D5CBB9] pb-2.5">
+            <div className="flex items-center gap-4">
+              <button
+                onClick={onNewChat}
+                className="inline-flex items-center gap-1.5 font-mono text-[10.5px] uppercase tracking-[0.14em] text-[#1D4331] hover:underline underline-offset-4"
+              >
+                <MessageSquarePlus className="h-3.5 w-3.5" /> New Dispatch
+              </button>
+              {threads.length > 0 && (
+                <button
+                  onClick={() => setArchiveOpen((v) => !v)}
+                  className="inline-flex items-center gap-1.5 font-mono text-[10.5px] uppercase tracking-[0.14em] text-[#5A6258] hover:text-[#16211A]"
+                >
+                  <History className="h-3.5 w-3.5" /> Archive ({threads.length})
+                </button>
+              )}
+            </div>
+            <span className="font-mono text-[9.5px] uppercase tracking-[0.18em] text-[#8A8374]">
+              {activeThreadId ? `REF ${activeThreadId.slice(-6).toUpperCase()}` : "NEW EDITION"}
+            </span>
+          </div>
+        )}
+
+        {archiveOpen && threads.length > 0 && (
+          <div className="grid grid-cols-1 gap-1.5 border border-[#D5CBB9] bg-[#FFFDF9] p-3 sm:grid-cols-2 animate-ticket-slide">
+            {threads.slice(0, 8).map((t) => (
+              <button
+                key={t.id}
+                onClick={() => {
+                  onSelectThread(t.id);
+                  setArchiveOpen(false);
+                }}
+                className={`flex items-center justify-between border-b border-dashed border-[#D5CBB9] px-2 py-1.5 text-left text-xs transition hover:text-[#1D4331] ${
+                  activeThreadId === t.id ? "font-semibold text-[#1D4331]" : "text-[#5A6258]"
+                }`}
+              >
+                <span className="truncate">{t.title}</span>
+                <ArrowRight className="h-3 w-3 shrink-0" />
+              </button>
+            ))}
+          </div>
+        )}
+
+        {/* Editorial Broadsheet Empty State */}
         {messages.length === 0 && (
-          <div className="space-y-6 animate-fade-up">
-            {/* Editorial Food-Tech Hero Banner */}
-            <div className="relative overflow-hidden rounded-3xl border border-white/[0.09] bg-[#101015] shadow-2xl">
-              {/* Moody Food Photography Backdrop */}
-              <div className="absolute inset-0 grid grid-cols-3 opacity-35">
-                <img
-                  src="/images/biryani.jpg"
-                  alt=""
-                  className="h-full w-full object-cover"
-                />
-                <img
-                  src="/images/south-indian.jpg"
-                  alt=""
-                  className="h-full w-full object-cover"
-                />
-                <img
-                  src="/images/north-indian.jpg"
-                  alt=""
-                  className="h-full w-full object-cover"
-                />
-              </div>
-              <div className="absolute inset-0 bg-gradient-to-t from-[#0C0C10] via-[#0C0C10]/82 to-[#0C0C10]/55" />
-              <div className="absolute inset-0 bg-gradient-to-r from-[#0C0C10]/95 via-[#0C0C10]/65 to-transparent" />
-
-              <div className="relative p-6 sm:p-8">
-                <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-[#FF5A1F]/35 bg-[#FF5A1F]/15 px-3 py-1 text-[11px] font-semibold text-orange-200 backdrop-blur">
-                  <span className="h-1.5 w-1.5 rounded-full bg-[#FF5A1F] shadow-[0_0_8px_#ff5a1f]" />
-                  Powered by Remote MCP · Streamable HTTP
-                </div>
-
-                <h2 className="max-w-2xl font-display text-3xl font-extrabold leading-[1.08] tracking-tight text-white sm:text-[40px]">
-                  Craving something bold?
-                  <span className="block bg-gradient-to-r from-[#FF5A1F] via-amber-400 to-orange-200 bg-clip-text text-transparent">
-                    Order fearlessly in {user?.city || "your city"}.
-                  </span>
-                </h2>
-
-                <p className="mt-3 max-w-xl text-sm leading-relaxed text-zinc-300">
-                  Talk in English, Hinglish, or voice. Every dish passes zero-trust allergen,
-                  diet, closed-restaurant, SHA-256 preview, and prompt-injection checks in server
-                  code before it ever reaches your cart.
+          <div className="space-y-10 animate-paper-settle">
+            {/* Asymmetric 12-Col Magazine Cover */}
+            <section className="grid grid-cols-1 items-center gap-8 border-b border-[#16211A] pb-10 lg:grid-cols-12">
+              <div className="lg:col-span-7">
+                <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.24em] text-[#B8472A]">
+                  ISSUE 01 — {user?.city || "BENGALURU"} EDITION · 120 KITCHENS
                 </p>
 
-                <div className="mt-5 flex flex-wrap items-center gap-3">
+                <h1 className="mt-4 font-display text-[40px] font-bold leading-[1.03] tracking-[-0.03em] text-[#16211A] sm:text-[54px]">
+                  Dinner, composed{" "}
+                  <em className="font-semibold italic text-[#1D4331]">strictly</em> to your rules.
+                </h1>
+
+                <p className="mt-4 max-w-xl text-[15px] leading-relaxed text-[#5A6258]">
+                  Order in English, Hinglish, or voice. Every dish clears deterministic allergen,
+                  diet, closed-kitchen, SHA-256 preview, and prompt-injection checks in server
+                  code before it ever reaches your ticket.
+                </p>
+
+                <div className="mt-6 flex flex-wrap items-center gap-4">
                   <button
                     onClick={() => onExploreCuisine(undefined)}
-                    className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#FF5A1F] to-amber-500 px-4 py-2.5 text-xs font-bold text-white transition hover:brightness-110 brand-glow"
+                    className="inline-flex items-center gap-2 border border-[#16211A] bg-[#1D4331] px-5 py-3 font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-[#F4EFE6] shadow-[3px_3px_0px_#16211A] transition hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[5px_5px_0px_#16211A]"
                   >
-                    <Compass className="h-4 w-4" />
-                    Browse 120 Restaurants
+                    Open Kitchen Index
+                    <ArrowRight className="h-3.5 w-3.5" />
                   </button>
-                  <div className="flex flex-wrap gap-1.5 text-[11px] text-zinc-300">
-                    <span className="rounded-full border border-white/10 bg-black/45 px-2.5 py-1 backdrop-blur">
-                      8 MCP Tools
-                    </span>
-                    <span className="rounded-full border border-white/10 bg-black/45 px-2.5 py-1 backdrop-blur">
-                      0 Constraint Violations
-                    </span>
-                    <span className="rounded-full border border-white/10 bg-black/45 px-2.5 py-1 backdrop-blur">
-                      Live SSE Tracking
-                    </span>
-                  </div>
+                  <button
+                    onClick={() => onQuickReply("kuch spicy veg ₹300 ke andar, 30 min mein, peanut mat daalna")}
+                    className="border-b border-[#16211A] pb-1 text-[13px] font-semibold text-[#16211A] transition hover:border-[#B8472A] hover:text-[#B8472A]"
+                  >
+                    Try Hinglish Order
+                  </button>
                 </div>
 
                 {welcomeSlot && (
-                  <div className="mt-6 border-t border-white/[0.08] pt-4">{welcomeSlot}</div>
+                  <div className="mt-8 border-t border-[#D5CBB9] pt-4">{welcomeSlot}</div>
                 )}
               </div>
-            </div>
 
-            {/* Visual Cuisine Ribbon */}
-            <div>
-              <div className="mb-2.5 flex items-center justify-between">
-                <h3 className="font-display text-sm font-bold text-white">
-                  Explore by Cuisine
-                </h3>
+              {/* Right: Offset Framed Editorial Food Plate */}
+              <div className="relative lg:col-span-5">
+                <div className="relative mx-auto max-w-md">
+                  <div className="absolute -bottom-2.5 -right-2.5 inset-0 border border-[#16211A] bg-[#B8472A]" />
+                  <div className="relative overflow-hidden border border-[#16211A] bg-[#16211A]">
+                    <img
+                      src="/images/biryani.jpg"
+                      alt="Hyderabadi Dum Biryani plated in matte black stoneware"
+                      className="aspect-[4/3] w-full object-cover transition duration-700 hover:scale-[1.03]"
+                    />
+                  </div>
+                </div>
+                <div className="mt-4 flex items-center justify-between font-mono text-[9.5px] uppercase tracking-[0.16em] text-[#5A6258]">
+                  <span>FIG. 01 — SAFFRON HANDI</span>
+                  <span>VERIFIED SAFE · /MCP</span>
+                </div>
+              </div>
+            </section>
+
+            {/* Numbered Editorial Cuisine Plates */}
+            <section>
+              <div className="mb-4 flex items-baseline justify-between border-b border-[#D5CBB9] pb-2">
+                <h2 className="font-display text-2xl font-bold tracking-tight text-[#16211A]">
+                  Browse by <em className="italic text-[#1D4331]">Cuisine</em>
+                </h2>
                 <button
                   onClick={() => onExploreCuisine(undefined)}
-                  className="inline-flex items-center gap-1 text-xs font-medium text-[#FF5A1F] hover:text-orange-300"
+                  className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#16211A] underline underline-offset-4 hover:text-[#B8472A]"
                 >
-                  View all <ArrowRight className="h-3 w-3" />
+                  All 120 Kitchens
                 </button>
               </div>
-              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-                {ALL_CUISINES.map((c) => {
+
+              <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+                {ALL_CUISINES.map((c, idx) => {
                   const meta = CUISINE_META[c];
                   return (
                     <button
                       key={c}
                       onClick={() => onExploreCuisine(c)}
-                      className="group relative h-24 overflow-hidden rounded-2xl border border-white/[0.08] bg-[#121218] text-left transition hover:-translate-y-0.5 hover:border-[#FF5A1F]/45"
+                      className="print-card print-card-interactive group overflow-hidden text-left"
                     >
-                      <img
-                        src={meta.image}
-                        alt={c}
-                        className="h-full w-full object-cover opacity-80 transition duration-500 group-hover:scale-105 group-hover:opacity-100"
-                      />
-                      <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/35 to-transparent" />
-                      <div className="absolute bottom-2.5 left-3 right-2">
-                        <p className="font-display text-xs font-bold text-white">{c}</p>
-                        <p className="truncate text-[10px] text-zinc-300/85">{meta.tagline}</p>
+                      <div className="overflow-hidden border-b border-[#D5CBB9]">
+                        <img
+                          src={meta.image}
+                          alt={c}
+                          className="aspect-[16/10] w-full object-cover transition duration-500 group-hover:scale-105"
+                        />
                       </div>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Interactive Guardrail & AI Demo Cards */}
-            <div>
-              <h3 className="mb-2.5 font-display text-sm font-bold text-white">
-                Try a Live Guardrail Scenario
-              </h3>
-              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                {DEMO_SCENARIOS.map((sc) => {
-                  const Icon = sc.icon;
-                  return (
-                    <button
-                      key={sc.tag}
-                      onClick={() => onQuickReply(sc.prompt)}
-                      className={`group flex items-start gap-3 rounded-2xl border bg-gradient-to-br p-3.5 text-left transition hover:-translate-y-0.5 ${sc.tone}`}
-                    >
-                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-black/40 ring-1 ring-white/10">
-                        <Icon className={`h-4 w-4 ${sc.iconColor}`} />
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-xs font-bold text-white">{sc.tag}</span>
-                          <ArrowRight className="h-3.5 w-3.5 text-zinc-500 transition group-hover:translate-x-0.5 group-hover:text-white" />
+                      <div className="p-2.5">
+                        <div className="flex items-baseline justify-between gap-1">
+                          <span className="font-display text-[13.5px] font-bold text-[#16211A] group-hover:text-[#1D4331]">
+                            {c}
+                          </span>
+                          <span className="font-mono text-[9.5px] text-[#B8472A]">
+                            {String(idx + 1).padStart(2, "0")}
+                          </span>
                         </div>
-                        <p className="mt-0.5 truncate font-mono text-[10.5px] text-zinc-300">
-                          &ldquo;{sc.prompt}&rdquo;
+                        <p className="mt-0.5 truncate text-[10.5px] text-[#5A6258]">
+                          {meta.tagline}
                         </p>
-                        <p className="mt-0.5 text-[10px] text-zinc-400">{sc.desc}</p>
                       </div>
                     </button>
                   );
                 })}
               </div>
-            </div>
+            </section>
+
+            {/* 4 Architectural Guardrail Stress-Test Strips */}
+            <section>
+              <div className="mb-3 flex items-baseline justify-between border-b border-[#D5CBB9] pb-2">
+                <h2 className="font-display text-2xl font-bold tracking-tight text-[#16211A]">
+                  Guardrail <em className="italic text-[#B8472A]">Tests</em>
+                </h2>
+                <span className="font-mono text-[9.5px] uppercase tracking-[0.16em] text-[#5A6258]">
+                  20 / 20 VERIFIED
+                </span>
+              </div>
+              <div className="grid grid-cols-1 divide-y divide-[#D5CBB9] border border-[#D5CBB9] bg-[#FFFDF9] sm:grid-cols-2 sm:divide-x sm:divide-y-0">
+                {TEST_LEDGER.map((sc, idx) => (
+                  <button
+                    key={sc.num}
+                    onClick={() => onQuickReply(sc.prompt)}
+                    className={`group flex items-start justify-between gap-4 p-4 text-left transition hover:bg-[#EFE9DC] ${
+                      idx >= 2 ? "sm:border-t sm:border-[#D5CBB9]" : ""
+                    }`}
+                  >
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <span className="font-mono text-[10px] font-semibold text-[#B8472A]">
+                          {sc.num}
+                        </span>
+                        <span className="font-display text-[15px] font-bold text-[#16211A]">
+                          {sc.label}
+                        </span>
+                      </div>
+                      <p className="mt-1 truncate font-mono text-[10.5px] text-[#5A6258]">
+                        &ldquo;{sc.prompt}&rdquo;
+                      </p>
+                      <p className="mt-0.5 text-[11px] text-[#767D73]">{sc.note}</p>
+                    </div>
+                    <ArrowRight className="mt-1 h-4 w-4 shrink-0 text-[#5A6258] transition-transform group-hover:translate-x-1 group-hover:text-[#16211A]" />
+                  </button>
+                ))}
+              </div>
+            </section>
           </div>
         )}
 
-        {/* Chat Messages */}
+        {/* Active Conversation Turns */}
         {messages.map((msg) => {
           const isUser = msg.role === "user";
           const hasValidPreview =
@@ -248,89 +293,84 @@ export function ChatPanel({
           return (
             <div
               key={msg.id}
-              className={`flex gap-3 animate-fade-up ${isUser ? "justify-end" : "justify-start"}`}
+              className={`animate-paper-settle ${isUser ? "flex justify-end" : ""}`}
             >
-              {!isUser && (
-                <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#FF5A1F] to-amber-500 text-white shadow-lg shadow-[#FF5A1F]/25">
-                  <Flame className="h-4 w-4" />
+              {isUser ? (
+                <div className="max-w-[82%] border border-[#16211A] bg-[#1D4331] px-4 py-2.5 text-[13.5px] text-[#F4EFE6]">
+                  <span className="mb-1 block font-mono text-[9px] uppercase tracking-[0.18em] text-[#B8D1C2]">
+                    YOU
+                  </span>
+                  {msg.content}
                 </div>
-              )}
+              ) : (
+                <div className="border-l-2 border-[#16211A] pl-4 sm:pl-5">
+                  <div className="mb-2 flex items-center gap-2 font-mono text-[9.5px] uppercase tracking-[0.18em] text-[#5A6258]">
+                    <span className="font-semibold text-[#16211A]">GENIE DISPATCH</span>
+                    {msg.agent_mode && !msg.streaming && (
+                      <>
+                        <span>/</span>
+                        <span>{msg.agent_mode}</span>
+                      </>
+                    )}
+                  </div>
 
-              <div
-                className={`min-w-0 max-w-[90%] rounded-2xl px-4 py-3 sm:max-w-[84%] ${
-                  isUser
-                    ? "bg-gradient-to-br from-[#FF5A1F] to-[#E64A10] text-white shadow-lg shadow-[#FF5A1F]/20"
-                    : "surface-card text-zinc-100"
-                }`}
-              >
-                {!isUser && msg.tool_traces && msg.tool_traces.length > 0 && (
-                  <ToolCallTrace traces={msg.tool_traces} />
-                )}
+                  {msg.tool_traces && msg.tool_traces.length > 0 && (
+                    <ToolCallTrace traces={msg.tool_traces} />
+                  )}
 
-                <div
-                  className={`prose prose-sm max-w-none break-words prose-invert prose-headings:font-display prose-headings:font-bold prose-headings:text-white prose-p:my-1.5 prose-ul:my-1.5 prose-li:my-0.5 ${
-                    isUser ? "text-white prose-strong:text-white" : "text-zinc-200 prose-strong:text-orange-200"
-                  }`}
-                >
-                  {msg.content ? (
-                    <ReactMarkdown remarkPlugins={[remarkGfm]}>{msg.content}</ReactMarkdown>
-                  ) : msg.streaming ? (
-                    <div className="flex items-center gap-2 py-1 text-xs text-zinc-400">
-                      <span className="h-2 w-2 animate-ping rounded-full bg-[#FF5A1F]" />
-                      Checking safe kitchens via /mcp...
+                  <div className="prose prose-sm max-w-none break-words text-[#16211A] prose-headings:font-display prose-headings:font-bold prose-headings:text-[#16211A] prose-p:my-1.5 prose-strong:text-[#1D4331] prose-code:font-mono prose-code:text-[#B8472A]">
+                    {msg.content ? (
+                      <ReactMarkdown remarkPlugins={[remarkGfm]}>{msg.content}</ReactMarkdown>
+                    ) : msg.streaming ? (
+                      <span className="font-mono text-xs text-[#5A6258] animate-pulse-line">
+                        Consulting verified kitchens over /mcp...
+                      </span>
+                    ) : null}
+                    {msg.streaming && msg.content && (
+                      <span className="ml-0.5 inline-block h-3.5 w-1.5 bg-[#B8472A] align-middle animate-pulse-line" />
+                    )}
+                  </div>
+
+                  {!msg.streaming && msg.tool_traces && msg.tool_traces.length > 0 && (
+                    <InlineCatalogCards
+                      traces={msg.tool_traces}
+                      onQuickAdd={onQuickAddDish}
+                      onInspectRestaurant={onInspectRestaurant}
+                    />
+                  )}
+
+                  {showsPreviewCta && (
+                    <div className="mt-4 flex flex-wrap gap-3 border-t border-dashed border-[#D5CBB9] pt-3">
+                      <button
+                        onClick={() =>
+                          onQuickReply(
+                            isHighValuePrompt
+                              ? "Yes, confirm this order over ₹2000"
+                              : "Yes, confirm and place the order"
+                          )
+                        }
+                        className={`border border-[#16211A] px-4 py-2 font-mono text-[10.5px] font-semibold uppercase tracking-[0.14em] transition shadow-[2px_2px_0px_#16211A] hover:-translate-x-0.5 hover:-translate-y-0.5 ${
+                          isHighValuePrompt
+                            ? "bg-[#9F7014] text-[#FFFDF9]"
+                            : "bg-[#1D4331] text-[#F4EFE6]"
+                        }`}
+                      >
+                        {isHighValuePrompt ? "Confirm Above ₹2,000" : "Confirm & Place Order"}
+                      </button>
+                      <button
+                        onClick={() => onQuickReply("Cancel this preview")}
+                        className="border border-[#D5CBB9] bg-[#FFFDF9] px-3 py-2 font-mono text-[10.5px] uppercase tracking-wider text-[#5A6258] hover:border-[#16211A] hover:text-[#16211A]"
+                      >
+                        Hold
+                      </button>
                     </div>
-                  ) : null}
-                  {msg.streaming && msg.content && (
-                    <span className="ml-0.5 inline-block h-4 w-1.5 animate-pulse bg-[#FF5A1F] align-middle" />
+                  )}
+
+                  {msg.order_id && (
+                    <LiveOrderCard orderId={msg.order_id} initialOrder={msg.order_snapshot} />
                   )}
                 </div>
-
-                {/* Rich Inline Restaurant/Dish Carousel Cards */}
-                {!isUser && !msg.streaming && msg.tool_traces && msg.tool_traces.length > 0 && (
-                  <InlineCatalogCards
-                    traces={msg.tool_traces}
-                    onQuickAdd={onQuickAddDish}
-                    onInspectRestaurant={onInspectRestaurant}
-                  />
-                )}
-
-                {showsPreviewCta && (
-                  <div className="mt-3.5 flex flex-wrap gap-2 border-t border-white/[0.06] pt-3">
-                    <button
-                      onClick={() =>
-                        onQuickReply(
-                          isHighValuePrompt
-                            ? "Yes, confirm this order over ₹2000"
-                            : "Yes, confirm and place the order"
-                        )
-                      }
-                      className={`rounded-xl px-4 py-2 text-xs font-bold text-white transition ${
-                        isHighValuePrompt
-                          ? "bg-amber-500 hover:bg-amber-400"
-                          : "bg-emerald-500 hover:bg-emerald-400"
-                      }`}
-                    >
-                      {isHighValuePrompt ? "Confirm >₹2,000 Order" : "Confirm & Place Order"}
-                    </button>
-                    <button
-                      onClick={() => onQuickReply("Cancel this preview")}
-                      className="rounded-xl border border-white/15 bg-white/[0.04] px-3 py-2 text-xs text-zinc-300 hover:bg-white/10"
-                    >
-                      Not yet
-                    </button>
-                  </div>
-                )}
-
-                {!isUser && msg.order_id && (
-                  <LiveOrderCard orderId={msg.order_id} initialOrder={msg.order_snapshot} />
-                )}
-
-                {!isUser && msg.agent_mode && !msg.streaming && (
-                  <div className="mt-2 font-mono text-[10px] text-zinc-500">
-                    via {msg.agent_mode}
-                  </div>
-                )}
-              </div>
+              )}
             </div>
           );
         })}
