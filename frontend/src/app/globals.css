@@ -2,22 +2,90 @@
 
 @theme inline {
   --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-display: "Bricolage Grotesque", "Plus Jakarta Sans", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 }
 
 :root {
   color-scheme: dark;
+  --canvas: #08080a;
+  --surface-1: #0f0f13;
+  --surface-2: #15151b;
+  --surface-3: #1d1d25;
+  --border-subtle: rgba(255, 255, 255, 0.07);
+  --border-strong: rgba(255, 255, 255, 0.14);
+  --brand: #ff5a1f;
+  --brand-hover: #ff7038;
+  --brand-soft: rgba(255, 90, 31, 0.14);
+  --safe: #22c55e;
+  --warn: #f59e0b;
+  --danger: #f43f5e;
 }
 
 html,
 body {
   height: 100%;
-  background: radial-gradient(circle at 18% 0%, rgba(249, 115, 22, 0.08), transparent 40%),
-    radial-gradient(circle at 85% 15%, rgba(16, 185, 129, 0.05), transparent 36%),
-    #090b10;
+  background-color: var(--canvas);
+  background-image:
+    radial-gradient(ellipse 65% 42% at 22% -6%, rgba(255, 90, 31, 0.12), transparent 65%),
+    radial-gradient(ellipse 50% 35% at 88% 8%, rgba(245, 158, 11, 0.06), transparent 60%),
+    radial-gradient(ellipse 40% 40% at 50% 110%, rgba(34, 197, 94, 0.04), transparent 70%);
+  color: #f4f4f6;
 }
 
-/* Sleek dark scrollbars */
+.font-display {
+  font-family: var(--font-display);
+}
+
+.surface-card {
+  background: linear-gradient(180deg, rgba(22, 22, 29, 0.92) 0%, rgba(14, 14, 18, 0.96) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 12px 32px rgba(0, 0, 0, 0.35);
+}
+
+.surface-glass {
+  background: rgba(14, 14, 18, 0.78);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border-color: rgba(255, 255, 255, 0.07);
+}
+
+.brand-glow {
+  box-shadow: 0 0 0 1px rgba(255, 90, 31, 0.35), 0 8px 28px -4px rgba(255, 90, 31, 0.42);
+}
+
+.cuisine-mask {
+  mask-image: linear-gradient(180deg, rgba(0, 0, 0, 1) 45%, rgba(0, 0, 0, 0) 100%);
+  -webkit-mask-image: linear-gradient(180deg, rgba(0, 0, 0, 1) 45%, rgba(0, 0, 0, 0) 100%);
+}
+
+/* Custom animations */
+@keyframes float-slow {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-4px); }
+}
+
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+.animate-fade-up {
+  animation: fade-up 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-shimmer {
+  background: linear-gradient(90deg, rgba(255,255,255,0.04) 25%, rgba(255,255,255,0.10) 50%, rgba(255,255,255,0.04) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.6s infinite;
+}
+
+/* Sleek scrollbars */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -26,9 +94,18 @@ body {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.1);
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.24);
+  background: rgba(255, 255, 255, 0.22);
+}
+
+/* No scrollbar helper for carousels */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }

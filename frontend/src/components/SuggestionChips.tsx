@@ -7,12 +7,14 @@ interface SuggestionChipsProps {
   context: SuggestionContext | null;
   preferences: PreferenceSummary | null;
   onSelectPrompt: (prompt: string) => void;
+  compact?: boolean;
 }
 
 export function SuggestionChips({
   context,
   preferences,
   onSelectPrompt,
+  compact = false,
 }: SuggestionChipsProps) {
   const weatherIcon =
     context?.weather.kind === "rain" ? (
@@ -24,22 +26,24 @@ export function SuggestionChips({
     );
 
   return (
-    <div className="space-y-2.5">
+    <div className={compact ? "flex items-center gap-2 overflow-x-auto no-scrollbar" : "space-y-2.5"}>
       {context && (
-        <div className="flex flex-wrap items-center gap-2 text-[11px] text-zinc-400">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-2.5 py-0.5 text-zinc-200">
+        <div className="flex shrink-0 flex-wrap items-center gap-1.5 text-[11px]">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.08] bg-white/[0.04] px-2.5 py-1 text-zinc-100">
             {weatherIcon}
-            {context.weather.temp_c}°C · {context.weather.condition}
-            {!context.weather.is_live && <span className="text-zinc-500">(est.)</span>}
+            <span className="font-semibold">{context.weather.temp_c}°C</span>
+            <span className="text-zinc-400">{context.weather.condition}</span>
           </span>
-          <span className="rounded-full border border-white/10 bg-white/5 px-2.5 py-0.5 font-mono">
+          <span className="rounded-full border border-white/[0.08] bg-white/[0.04] px-2.5 py-1 font-mono text-[10px] text-zinc-300">
             {context.meal_band} · {context.ist_time}
           </span>
-          <span className="hidden text-zinc-500 sm:inline">{context.tagline}</span>
+          {!compact && (
+            <span className="hidden text-xs text-zinc-500 sm:inline">{context.tagline}</span>
+          )}
         </div>
       )}
 
-      <div className="flex flex-wrap gap-2">
+      <div className={compact ? "flex shrink-0 gap-1.5" : "flex flex-wrap gap-2"}>
         {preferences?.quick_reorder_prompt && preferences.frequent_dishes[0] && (
           <button
             onClick={() =>
@@ -47,10 +51,10 @@ export function SuggestionChips({
                 `Order 1 ${preferences.frequent_dishes[0].name} from ${preferences.frequent_dishes[0].restaurant_id}`
               )
             }
-            className="inline-flex items-center gap-1.5 rounded-xl border border-amber-500/35 bg-amber-500/10 px-3 py-1.5 text-xs font-medium text-amber-200 transition hover:bg-amber-500/20"
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-amber-500/35 bg-amber-500/12 px-3 py-1.5 text-[11.5px] font-semibold text-amber-200 transition hover:bg-amber-500/20"
           >
             <History className="h-3.5 w-3.5" />
-            {preferences.quick_reorder_prompt}
+            {compact ? "Reorder Usual" : preferences.quick_reorder_prompt}
           </button>
         )}
 
@@ -59,9 +63,9 @@ export function SuggestionChips({
             key={chip.label}
             onClick={() => onSelectPrompt(chip.prompt)}
             title={chip.reason}
-            className="group inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-[#131722] px-3 py-1.5 text-xs font-medium text-zinc-200 transition hover:border-orange-500/40 hover:bg-orange-500/10 hover:text-orange-100"
+            className="group inline-flex shrink-0 items-center gap-1.5 rounded-full border border-white/[0.09] bg-[#14141A] px-3 py-1.5 text-[11.5px] font-medium text-zinc-200 transition hover:border-[#FF5A1F]/45 hover:bg-[#FF5A1F]/12 hover:text-orange-100"
           >
-            <Sparkles className="h-3 w-3 text-orange-400 transition group-hover:scale-110" />
+            <Sparkles className="h-3 w-3 text-[#FF5A1F] transition group-hover:scale-110" />
             {chip.label}
           </button>
         ))}

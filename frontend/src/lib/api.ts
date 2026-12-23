@@ -1,7 +1,9 @@
 import type {
   CartState,
+  ExploreRestaurant,
   GroupOrderData,
   HealthInfo,
+  MenuResponse,
   OrderData,
   OrderPreview,
   PreferenceSummary,
@@ -109,6 +111,69 @@ export async function patchCartItemApi(
 
 export async function clearCartApi(): Promise<{ ok: boolean; cart: CartState }> {
   return apiFetch("/api/cart", { method: "DELETE" });
+}
+
+export async function addCartItemApi(payload: {
+  dish_id: string;
+  quantity?: number;
+  notes?: string;
+  replace_cart?: boolean;
+}): Promise<{ ok: boolean; action?: string; cart: CartState }> {
+  return apiFetch("/api/cart/items", {
+    method: "POST",
+    body: JSON.stringify({
+      dish_id: payload.dish_id,
+      quantity: payload.quantity ?? 1,
+      notes: payload.notes ?? "",
+      replace_cart: payload.replace_cart ?? false,
+    }),
+  });
+}
+
+export async function searchRestaurantsApi(params: {
+  query?: string;
+  cuisine?: string;
+  city?: string;
+  max_price?: number;
+  min_rating?: number;
+  max_eta_minutes?: number;
+  spice_level?: number;
+  only_open?: boolean;
+  limit?: number;
+}): Promise<{
+  city: string;
+  total_matches: number;
+  restaurants: ExploreRestaurant[];
+}> {
+  const qs = new URLSearchParams();
+  if (params.query) qs.set("query", params.query);
+  if (params.cuisine) qs.set("cuisine", params.cuisine);
+  if (params.city) qs.set("city", params.city);
+  if (params.max_price) qs.set("max_price", String(params.max_price));
+  if (params.min_rating) qs.set("min_rating", String(params.min_rating));
+  if (params.max_eta_minutes) qs.set("max_eta_minutes", String(params.max_eta_minutes));
+  if (params.spice_level !== undefined) qs.set("spice_level", String(params.spice_level));
+  if (params.only_open !== undefined) qs.set("only_open", String(params.only_open));
+  qs.set("limit", String(params.limit ?? 30));
+  return apiFetch(`/api/restaurants?${qs.toString()}`);
+}
+
+export async function getMenuApi(
+  restaurantId: string,
+  onlySafe = false
+): Promise<MenuResponse> {
+  return apiFetch(
+    `/api/restaurants/${encodeURIComponent(restaurantId)}/menu?only_safe=${onlySafe}`
+  );
+}
+
+export async function createEvalTokenApi(payload: {
+  diet: string;
+  allergens: string[];
+  city: string;
+  budget: number;
+}): Promise<{ token: string }> {
+  return apiFetch("/api/eval/token", { method: "POST", body: JSON.stringify(payload) }, null);
 }
 
 export async function previewOrderApi(): Promise<OrderPreview> {

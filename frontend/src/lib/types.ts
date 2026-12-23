@@ -233,6 +233,85 @@ export interface HealthInfo {
   injections_neutralized_logged: number;
 }
 
+export interface HighlightDish {
+  id: string;
+  name: string;
+  price: number;
+  veg_type: string;
+  jain_friendly: boolean;
+  spice_level: number;
+  allergens: string[];
+  prep_minutes: number;
+  eta_minutes: number;
+  rating: number;
+}
+
+export interface ExploreRestaurant {
+  id: string;
+  name: string;
+  city: string;
+  cuisine: string;
+  description: string;
+  injection_sanitized?: boolean;
+  lat: number;
+  lng: number;
+  rating: number;
+  open_hours: string;
+  is_open: boolean;
+  price_band: number;
+  distance_km: number;
+  prep_time_minutes: number;
+  travel_time_minutes: number;
+  eta_minutes: number;
+  matching_safe_dishes: number;
+  top_safe_dishes: HighlightDish[];
+}
+
+export interface MenuDish {
+  id: string;
+  restaurant_id: string;
+  name: string;
+  description: string;
+  veg_type: string;
+  jain_friendly: boolean;
+  spice_level: number;
+  allergens: string[];
+  price: number;
+  prep_minutes: number;
+  rating: number;
+  distance_km: number;
+  travel_time_minutes: number;
+  eta_minutes: number;
+  is_safe_for_user: boolean;
+  safety_issues: string[];
+  safety_codes: string[];
+}
+
+export interface MenuResponse {
+  restaurant: RestaurantInfo & {
+    distance_km: number;
+    travel_time_minutes: number;
+    eta_minutes: number;
+    price_band: number;
+  };
+  user_safety_profile: {
+    diet: string;
+    allergens: string[];
+    default_budget_inr: number;
+  };
+  total_dishes: number;
+  safe_dish_count: number;
+  dishes: MenuDish[];
+}
+
+export interface ChatThreadSummary {
+  id: string;
+  title: string;
+  updated_at: string;
+}
+
+export type AppView = "chat" | "explore" | "orders" | "mcp";
+
 export const CITIES = ["Bengaluru", "Mumbai", "Delhi", "Hyderabad", "Chennai", "Pune"] as const;
 export const DIETS: { value: UserProfile["diet"]; label: string; color: string }[] = [
   { value: "veg", label: "Veg", color: "emerald" },

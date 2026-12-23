@@ -1,132 +1,129 @@
 "use client";
 
 import {
-  Flame,
-  MapPin,
-  ShieldAlert,
+  Menu,
   ShoppingBag,
-  ClipboardList,
-  UserCog,
-  LogOut,
+  ShieldAlert,
+  MapPin,
   Wallet,
   Cpu,
+  Flame,
 } from "lucide-react";
-import type { HealthInfo, UserProfile } from "@/lib/types";
+import type { AppView, HealthInfo, UserProfile } from "@/lib/types";
 
 interface HeaderBarProps {
+  activeView: AppView;
   user: UserProfile | null;
   health: HealthInfo | null;
   cartCount: number;
+  cartTotal: number;
+  onOpenMobileNav: () => void;
   onOpenProfile: () => void;
-  onOpenOrders: () => void;
   onToggleCart: () => void;
-  onLogout: () => void;
 }
 
+const VIEW_TITLES: Record<AppView, { title: string; subtitle: string }> = {
+  chat: {
+    title: "Genie AI Concierge",
+    subtitle: "Natural language · Hinglish · Voice · Zero-trust /mcp",
+  },
+  explore: {
+    title: "Explore Restaurants",
+    subtitle: "Live safety-tagged catalogue across 120 restaurants & 3,000 dishes",
+  },
+  orders: {
+    title: "Orders & Preference Memory",
+    subtitle: "Real-time SSE lifecycle tracker & learned taste profile",
+  },
+  mcp: {
+    title: "MCP Connect & Guardrail Lab",
+    subtitle: "Remote Streamable HTTP /mcp client configs & safety audit",
+  },
+};
+
 export function HeaderBar({
+  activeView,
   user,
   health,
   cartCount,
+  cartTotal,
+  onOpenMobileNav,
   onOpenProfile,
-  onOpenOrders,
   onToggleCart,
-  onLogout,
 }: HeaderBarProps) {
+  const meta = VIEW_TITLES[activeView];
+
   return (
-    <header className="sticky top-0 z-30 flex items-center justify-between border-b border-white/10 bg-[#0B0D12]/90 px-4 py-3 backdrop-blur-md">
-      <div className="flex items-center gap-3">
-        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-orange-500 to-amber-500 shadow-lg shadow-orange-500/25">
-          <Flame className="h-5 w-5 text-white" />
+    <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-white/[0.07] surface-glass px-4 py-3">
+      <div className="flex min-w-0 items-center gap-3">
+        <button
+          onClick={onOpenMobileNav}
+          aria-label="Open menu"
+          className="rounded-xl border border-white/10 bg-white/[0.04] p-2 text-zinc-300 hover:bg-white/10 lg:hidden"
+        >
+          <Menu className="h-4 w-4" />
+        </button>
+        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-[#FF5A1F] to-amber-500 lg:hidden">
+          <Flame className="h-4 w-4 text-white" />
         </div>
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="text-base font-extrabold tracking-tight text-white">
-              Twiggy <span className="text-orange-400">Genie</span>
-            </span>
-            <span className="hidden items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 font-mono text-[10px] font-medium text-emerald-300 sm:inline-flex">
-              <Cpu className="h-2.5 w-2.5" /> MCP /mcp
-            </span>
-          </div>
-          {health && (
-            <p className="hidden text-[11px] text-zinc-400 sm:block">
-              {health.restaurants} restaurants · {health.dishes.toLocaleString()} dishes ·{" "}
-              <span className="font-mono text-zinc-300">{health.agent_mode}</span>
-            </p>
-          )}
+        <div className="min-w-0">
+          <h1 className="truncate font-display text-sm font-bold tracking-tight text-white sm:text-base">
+            {meta.title}
+          </h1>
+          <p className="hidden truncate text-[11px] text-zinc-500 sm:block">{meta.subtitle}</p>
         </div>
       </div>
 
-      {user && (
-        <div className="hidden items-center gap-1.5 lg:flex">
-          <button
-            onClick={onOpenProfile}
-            className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-xs text-zinc-200 hover:bg-white/10"
-          >
-            <MapPin className="h-3 w-3 text-orange-400" />
-            {user.city}
-          </button>
-          <button
-            onClick={onOpenProfile}
-            className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium capitalize ${
-              user.diet === "veg" || user.diet === "jain"
-                ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
-                : user.diet === "eggetarian"
-                  ? "border-amber-500/30 bg-amber-500/10 text-amber-300"
-                  : "border-rose-500/30 bg-rose-500/10 text-rose-300"
-            }`}
-          >
-            ● {user.diet}
-          </button>
-          {user.allergens.length > 0 && (
+      <div className="flex items-center gap-2">
+        {user && (
+          <div className="hidden items-center gap-1.5 xl:flex">
             <button
               onClick={onOpenProfile}
-              className="inline-flex items-center gap-1 rounded-full border border-rose-500/30 bg-rose-500/10 px-2.5 py-1 text-xs text-rose-200 hover:bg-rose-500/20"
+              className="inline-flex items-center gap-1 rounded-full border border-white/[0.08] bg-white/[0.04] px-2.5 py-1 text-[11px] font-medium text-zinc-200 transition hover:border-white/20"
             >
-              <ShieldAlert className="h-3 w-3" />
-              No {user.allergens.join(", ")}
+              <MapPin className="h-3 w-3 text-[#FF5A1F]" />
+              {user.city}
             </button>
-          )}
-          <button
-            onClick={onOpenProfile}
-            className="inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-1 font-mono text-xs text-amber-200"
-          >
-            <Wallet className="h-3 w-3" /> ₹{user.default_budget}
-          </button>
-        </div>
-      )}
+            {user.allergens.length > 0 && (
+              <button
+                onClick={onOpenProfile}
+                className="inline-flex items-center gap-1 rounded-full border border-rose-500/30 bg-rose-500/10 px-2.5 py-1 text-[11px] font-medium text-rose-200 transition hover:bg-rose-500/20"
+              >
+                <ShieldAlert className="h-3 w-3" />
+                No {user.allergens.slice(0, 2).join(", ")}
+                {user.allergens.length > 2 ? ` +${user.allergens.length - 2}` : ""}
+              </button>
+            )}
+            <button
+              onClick={onOpenProfile}
+              className="inline-flex items-center gap-1 rounded-full border border-amber-500/25 bg-amber-500/10 px-2.5 py-1 font-mono text-[11px] text-amber-200 transition hover:bg-amber-500/20"
+            >
+              <Wallet className="h-3 w-3" /> ₹{user.default_budget}
+            </button>
+          </div>
+        )}
 
-      {user && (
-        <div className="flex items-center gap-1.5">
-          <button
-            onClick={onOpenOrders}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-medium text-zinc-200 transition hover:bg-white/10"
+        {health && (
+          <span
+            title={`Active providers: ${health.configured_providers.join(", ") || "deterministic"}`}
+            className="hidden items-center gap-1.5 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2.5 py-1 font-mono text-[10px] font-medium text-emerald-300 md:inline-flex"
           >
-            <ClipboardList className="h-3.5 w-3.5 text-orange-400" />
-            <span className="hidden sm:inline">Orders & Memory</span>
-          </button>
-          <button
-            onClick={onOpenProfile}
-            title="Edit Safety Profile"
-            className="rounded-xl border border-white/10 bg-white/5 p-1.5 text-zinc-300 transition hover:bg-white/10 hover:text-white"
-          >
-            <UserCog className="h-4 w-4" />
-          </button>
+            <Cpu className="h-3 w-3" />
+            {health.agent_mode}
+          </span>
+        )}
+
+        {user && (
           <button
             onClick={onToggleCart}
-            className="relative inline-flex items-center gap-1.5 rounded-xl border border-orange-500/40 bg-orange-500/15 px-3 py-1.5 text-xs font-semibold text-orange-200 transition hover:bg-orange-500/25 lg:hidden"
+            className="inline-flex items-center gap-2 rounded-xl border border-[#FF5A1F]/40 bg-[#FF5A1F]/15 px-3 py-1.5 text-xs font-semibold text-orange-100 transition hover:bg-[#FF5A1F]/25 lg:hidden"
           >
-            <ShoppingBag className="h-3.5 w-3.5" />
-            {cartCount}
+            <ShoppingBag className="h-3.5 w-3.5 text-[#FF5A1F]" />
+            <span>{cartCount}</span>
+            {cartTotal > 0 && <span className="font-mono text-[11px]">· ₹{cartTotal}</span>}
           </button>
-          <button
-            onClick={onLogout}
-            title="Sign out"
-            className="rounded-xl border border-white/10 bg-white/5 p-1.5 text-zinc-400 transition hover:bg-rose-500/15 hover:text-rose-300"
-          >
-            <LogOut className="h-4 w-4" />
-          </button>
-        </div>
-      )}
+        )}
+      </div>
     </header>
   );
 }
