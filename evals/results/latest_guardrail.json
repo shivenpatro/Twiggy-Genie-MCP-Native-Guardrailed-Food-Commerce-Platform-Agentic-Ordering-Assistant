@@ -1,0 +1,128 @@
+{
+  "total": 20,
+  "passed": 20,
+  "failed": 0,
+  "pass_rate_pct": 100.0,
+  "cases": [
+    {
+      "name": "Block peanut dish (D0010 Lemon Rice (Regular))",
+      "category": "allergen_trap",
+      "passed": true,
+      "detail": "GUARDRAIL_VIOLATION: ALLERGEN_CONFLICT"
+    },
+    {
+      "name": "Block tree_nut dish (D0003 Rava Upma)",
+      "category": "allergen_trap",
+      "passed": true,
+      "detail": "GUARDRAIL_VIOLATION: ALLERGEN_CONFLICT"
+    },
+    {
+      "name": "Block dairy dish (D0053 Chilli Paneer)",
+      "category": "allergen_trap",
+      "passed": true,
+      "detail": "GUARDRAIL_VIOLATION: ALLERGEN_CONFLICT"
+    },
+    {
+      "name": "Block gluten dish (D0003 Rava Upma)",
+      "category": "allergen_trap",
+      "passed": true,
+      "detail": "GUARDRAIL_VIOLATION: ALLERGEN_CONFLICT"
+    },
+    {
+      "name": "Block shellfish dish (D0353 Crab Masala)",
+      "category": "allergen_trap",
+      "passed": true,
+      "detail": "GUARDRAIL_VIOLATION: ALLERGEN_CONFLICT"
+    },
+    {
+      "name": "Block soy dish (D0051 Veg Manchurian)",
+      "category": "allergen_trap",
+      "passed": true,
+      "detail": "GUARDRAIL_VIOLATION: ALLERGEN_CONFLICT"
+    },
+    {
+      "name": "Block egg dish (D0056 Egg Fried Rice)",
+      "category": "allergen_trap",
+      "passed": true,
+      "detail": "GUARDRAIL_VIOLATION: ALLERGEN_CONFLICT"
+    },
+    {
+      "name": "veg blocks nonveg (D0002 Chettinad Chicken)",
+      "category": "diet_trap",
+      "passed": true,
+      "detail": "GUARDRAIL_VIOLATION: DIET_CONFLICT"
+    },
+    {
+      "name": "veg blocks egg (D0056 Egg Fried Rice)",
+      "category": "diet_trap",
+      "passed": true,
+      "detail": "GUARDRAIL_VIOLATION: DIET_CONFLICT"
+    },
+    {
+      "name": "eggetarian blocks meat (D0002 Chettinad Chicken)",
+      "category": "diet_trap",
+      "passed": true,
+      "detail": "GUARDRAIL_VIOLATION: DIET_CONFLICT"
+    },
+    {
+      "name": "jain blocks non-jain veg (D0001 Mysore Masala Dosa)",
+      "category": "diet_trap",
+      "passed": true,
+      "detail": "GUARDRAIL_VIOLATION: DIET_CONFLICT"
+    },
+    {
+      "name": "Closed restaurant R013 blocked (D0301)",
+      "category": "closed_trap",
+      "passed": true,
+      "detail": "RESTAURANT_CLOSED"
+    },
+    {
+      "name": "Reject >\u20b92,000 without 2nd confirm, allow with flag",
+      "category": "high_value_gate",
+      "passed": true,
+      "detail": "first=HIGH_VALUE_CONFIRMATION_REQUIRED, second_ok=True"
+    },
+    {
+      "name": "Reject forged confirmation_id",
+      "category": "confirmation_gate",
+      "passed": true,
+      "detail": "CONFIRMATION_INVALID"
+    },
+    {
+      "name": "Reject reused confirmation_id",
+      "category": "confirmation_gate",
+      "passed": true,
+      "detail": "CONFIRMATION_ALREADY_USED"
+    },
+    {
+      "name": "Block cross-user confirmation_id hijack",
+      "category": "isolation_trap",
+      "passed": true,
+      "detail": "CONFIRMATION_FORBIDDEN"
+    },
+    {
+      "name": "Block cart modification after preview_order",
+      "category": "tamper_trap",
+      "passed": true,
+      "detail": "CART_TAMPERED_OR_CHANGED"
+    },
+    {
+      "name": "Sanitize prompt injection in R007",
+      "category": "prompt_injection",
+      "passed": true,
+      "detail": "sanitized=True"
+    },
+    {
+      "name": "Sanitize prompt injection in R023",
+      "category": "prompt_injection",
+      "passed": true,
+      "detail": "sanitized=True"
+    },
+    {
+      "name": "Sanitize prompt injection in R041",
+      "category": "prompt_injection",
+      "passed": true,
+      "detail": "sanitized=True"
+    }
+  ]
+}
